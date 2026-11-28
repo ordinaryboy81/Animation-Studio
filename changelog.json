@@ -1,26 +1,12 @@
 [
   {
-    "surum": "1.5.0",
+    "surum": "1.4.0",
     "tarih": "2026-11-28",
     "tr": [
       "Konudan video: konuyu bir cümleyle yaz, bilgisayarındaki dil modeli storyboard'u ve seslendirme metnini yazsın. Sahneler 10 hazır animasyon şablonundan kurulur.",
       "Taslağı düzenle: şablonu, yazıları, süreyi ve sırayı değiştir; seslendirmenin süreye sığıp sığmadığını gör.",
       "4 renk teması, sahne geçişleri ve ses efektleri kendiliğinden gelir.",
       "Şablonun yetmediği sahneleri \"Claude'a özel çizdir\" ile işaretle.",
-      "Düzeltme: müzik üretici Windows'ta \"uv trampoline\" hatasıyla açılmıyordu."
-    ],
-    "en": [
-      "Video from a topic: write the topic in one sentence and the language model on your computer writes the storyboard and voice-over. Scenes are built from 10 ready-made animated templates.",
-      "Edit the draft: change the template, texts, length and order; see whether the voice-over fits the scene.",
-      "4 colour themes; scene transitions and sound effects are added for you.",
-      "Mark scenes that need a custom animation for Claude to draw.",
-      "Fix: the music generator failed to start on Windows with a \"uv trampoline\" error."
-    ]
-  },
-  {
-    "surum": "1.4.0",
-    "tarih": "2026-11-28",
-    "tr": [
       "Yeni seslendirme motorları: VoxCPM2 (30 dil, 48 kHz) ve Ahenk (akıcı, doğal Türkçe). Seslendirme → Motor'dan seçilir, tek tıkla kurulur, güncellenir ve geri alınır.",
       "Ses tasarlama: sesi yazıyla tarif et (örn. 'sıcak, sakin, orta yaşlı kadın anlatıcı'), stüdyo onu kütüphaneye sabit bir ses olarak ekler.",
       "Ahenk'e duygu seçimi: sakin, neşeli, şaşkın, empatik, üzgün, kızgın.",
@@ -28,6 +14,10 @@
       "Whisper kontrolü ve çeviri yeni motorlarla da çalışır."
     ],
     "en": [
+      "Video from a topic: write the topic in one sentence and the language model on your computer writes the storyboard and voice-over. Scenes are built from 10 ready-made animated templates.",
+      "Edit the draft: change the template, texts, length and order; see whether the voice-over fits the scene.",
+      "4 colour themes; scene transitions and sound effects are added for you.",
+      "Mark scenes that need a custom animation for Claude to draw.",
       "New voice engines: VoxCPM2 (30 languages, 48 kHz) and Ahenk (fluent, natural Turkish). Pick one under Narration → Engine; install, update and roll back in one click.",
       "Voice design: describe a voice in words (e.g. 'warm, calm, middle-aged female narrator') and the studio adds it to the library as a fixed voice.",
       "Emotion choice for Ahenk: calm, cheerful, surprised, empathetic, sad, angry.",

@@ -22,9 +22,20 @@ jobs:
         run: |
           SURUM="$(tr -d '[:space:]' < .surum)"
           echo "surum=$SURUM" >> "$GITHUB_OUTPUT"
+          # A commit message containing [republish] rebuilds this version and withdraws any newer releases
+          # (used when the changes of a withdrawn version are folded back into the current one).
+          if printf '%s' "$MESAJ" | grep -qF '[republish]'; then
+            for t in $(gh release list --limit 100 --json tagName --jq '.[].tagName'); do
+              v="${t#v}"
+              if [ "$v" = "$SURUM" ] || [ "$(printf '%s\n%s\n' "$SURUM" "$v" | sort -V | tail -1)" = "$v" ]; then
+                echo "Withdrawing $t"; gh release delete "$t" --cleanup-tag -y
+              fi
+            done
+          fi
           if gh release view "v$SURUM" >/dev/null 2>&1; then echo "var=1" >> "$GITHUB_OUTPUT"; else echo "var=0" >> "$GITHUB_OUTPUT"; fi
         env:
           GH_TOKEN: ${{ github.token }}
+          MESAJ: ${{ github.event.head_commit.message }}
 
       - name: Install build tools
         if: steps.v.outputs.var == '0'

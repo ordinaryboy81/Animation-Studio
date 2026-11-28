@@ -24,6 +24,12 @@ import zipfile
 
 KOK = os.path.dirname(os.path.abspath(__file__))
 MK = os.path.join(KOK, "music_engine")
+_ESKI_MK = os.path.join(KOK, "muzik_motoru")        # ilk deneme sürümündeki klasör adı: varsa yeni yerine taşı
+if os.path.isdir(_ESKI_MK) and not os.path.exists(MK):
+    try:
+        os.rename(_ESKI_MK, MK)
+    except OSError:
+        pass
 ACE = os.path.join(MK, "ace")
 ACE_YENI = os.path.join(MK, "ace_new")
 ACE_ESKI = os.path.join(MK, "ace_old")
