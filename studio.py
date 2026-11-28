@@ -634,6 +634,15 @@ def muzik_post(komut, v):
         muzik.uret_baslat(proje_klasoru(v["ad"]), v.get("tarif"), v.get("sure"), v.get("adet", 1),
                           v.get("sozler", ""), v.get("adim", 8), v.get("dil", "en"))
         return {"tamam": True}
+    if komut == "sil":       # projedeki bir müzik dosyasını sil (üretilen ya da eklenen)
+        ad, dosya = v["ad"], str(v.get("dosya", ""))
+        if dosya not in [x["ad"] for x in sesler(ad) if x["kaynak"] == "proje"]:
+            raise ValueError("Dosya bulunamadı")
+        yol = os.path.join(proje_klasoru(ad), *dosya.split("/"))
+        os.remove(yol)
+        if os.path.isfile(yol + ".json"):      # üretilen müziğin tarif bilgisi
+            os.remove(yol + ".json")
+        return {"tamam": True}
     raise ValueError("Bilinmeyen komut")
 
 
@@ -1049,6 +1058,7 @@ const $=s=>document.querySelector(s);
 // Arayüz Türkçe yazılır; İngilizce seçiliyken ekrandaki yazılar aşağıdaki sözlükle çevrilir.
 let DIL=localStorage.getItem('dil')||((navigator.language||'tr').toLowerCase().startsWith('tr')?'tr':'en');
 const EN={
+"Projedeki müzikler":"Music in this project","Bunu kullan":"Use this","Sil":"Delete","Müzik silindi":"Music deleted","✓ seçili":"✓ selected","yeni":"new","Bu müziği projeden sil":"Delete this music from the project",
 "Kurulu sürüm. Tıkla: yeni sürüm var mı bak":"Installed version. Click to check for a new one",
 "Konudan video":"Video from a topic","Konuyu yaz, gerisini stüdyo hazırlasın":"Write the topic, the studio prepares the rest","Konuyu yaz":"Write the topic","Taslağı düzelt":"Fix the draft","Projeyi oluştur":"Create project",
 "Bir cümle yeter. Süreyi, dili ve videonun sonundaki çağrıyı seç.":"One sentence is enough. Pick the length, the language and the call to action at the end.",
@@ -1622,11 +1632,25 @@ function muzikCiz(){ const el=$('#muzikBar'), d=MZ_D; if(!el||!MZ_ACIK)return; i
     <span class="bosluk"></span><button class="btn kucuk ana" onclick="muzikUret()">Müzik üret</button></div>
    <textarea id="mzSozler" rows="4" style="width:100%;display:none" placeholder="[verse] ... [chorus] ..."></textarea>
    <div class="ipucu">İngilizce tarif en iyi sonucu verir. Tarifte "instrumental" kalsın; konuşmanın altında sözsüz müzik daha iyi durur. Müzik konuşma sırasında kendiliğinden kısılır.</div>`;
-  if(is.dosyalar&&is.dosyalar.length) h+=`<div>${is.dosyalar.map(f=>`<div class="refSatir"><span class="sb" style="flex:1">${kac(f)}</span><button class="btn kucuk" onclick="sesCal('/k/projeler/${encodeURIComponent(AD)}/${f.split('/').map(encodeURIComponent).join('/')}',this)">▶</button><button class="btn kucuk" onclick="muzikListeYenile('${kac(f)}')">Bunu kullan</button></div>`).join('')}</div>`;
+
+ }
+ const pm=(P&&P.sesler||[]).filter(x=>x.kaynak==='proje');
+ if(pm.length&&!is.calisiyor){ const sec=$('#muzik').value, yeni=new Set(is.dosyalar||[]);
+  h+=`<div><b style="font-size:13px">Projedeki müzikler</b><div style="max-height:200px;overflow:auto">${pm.map(x=>{ const f=x.ad;
+   return `<div class="refSatir"><span class="sb" style="flex:1" title="${kac(f)}">${kac(f)}${yeni.has(f)?' <span class="rozet">yeni</span>':''}${f===sec?' <span class="tamam">✓ seçili</span>':''}</span>
+    <button class="btn kucuk" onclick="sesCal('/k/projeler/${encodeURIComponent(AD)}/${f.split('/').map(encodeURIComponent).join('/')}',this)" title="Dinle / durdur">▶</button>
+    ${f===sec?'':`<button class="btn kucuk" onclick="muzikListeYenile(this.dataset.f)" data-f="${kac(f)}">Bunu kullan</button>`}
+    <button class="btn kucuk kirmizi" onclick="muzikSil(this.dataset.f)" data-f="${kac(f)}" title="Bu müziği projeden sil">Sil</button></div>` }).join('')}</div></div>`;
  }
  if(is.hata&&!is.calisiyor) h+=`<div class="uyari">Son işlem: ${kac(is.hata)}</div>`;
  if(MZ_LOG) h+=`<div class="kayitK" id="mzKayit">${kac(is.log.join('\n'))||'Kayıt yok.'}</div>`;
  const t=$('#mzTarif')&&$('#mzTarif').value; el.innerHTML=h; if(t&&$('#mzTarif'))$('#mzTarif').value=t; const k=$('#mzKayit'); if(k)k.scrollTop=1e9 }
+async function muzikSil(f){ if(!confirm(`"${f}" silinsin mi? Bu işlem geri alınamaz.`))return;
+ if(MUZIK&&$('#muzik').value===f){ MUZIK.pause() }
+ const o=await api('/api/muzik/sil',{ad:AD,dosya:f}); if(o.hata)return bildir(o.hata,1);
+ if(MZ_D&&MZ_D.is.dosyalar) MZ_D.is.dosyalar=MZ_D.is.dosyalar.filter(x=>x!==f);
+ const secili=$('#muzik').value===f; await muzikListeYenile(); if(secili){ $('#muzik').value=''; $('#muzik').onchange() }
+ bildir('Müzik silindi') }
 async function muzikKurBas(guncelle){
  if(!confirm(guncelle?'Müzik üretici güncellensin mi? Yeni sürüm ayrı kurulup test edilir; sorun olursa "Önceki sürüm" ile geri dönersin.'
   :'ACE-Step müzik üretici kurulsun mu?\n\n• ~10 GB disk alanı (program + modeller)\n• İlk kurulum 15-30 dk, modeller ilk üretimde iner\n• Stüdyonun Python\'una dokunmaz, ayrı bir ortama kurulur'))return;
