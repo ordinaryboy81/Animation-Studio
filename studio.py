@@ -9,6 +9,7 @@ from urllib.parse import urlparse, parse_qs, quote, unquote
 import yaml
 
 import voice as tts
+import music as muzik
 import translation as ceviri
 import updater as guncelleme
 
@@ -62,7 +63,7 @@ def eski_duzeni_tasi():
                     print("Taşınamadı:", ad, hata)
     if not os.path.isfile(os.path.join(KOK, "engine", "vector", "vector.js")) or os.path.isdir(os.path.join(KOK, ".git")):
         return
-    eski_dosyalar = ["olustur.py", "ceviri.py", "guncelleme.py", "tts_yonetici.py", "bos_sablon.yaml", "gereksinimler.txt",
+    eski_dosyalar = ["olustur.py", "ceviri.py", "guncelleme.py", "tts_yonetici.py", "muzik_yonetici.py", "bos_sablon.yaml", "gereksinimler.txt",
                      "BENI_OKU.md", "degisiklikler.json", "BASLAT.bat", "BASLAT.command", "kur.cmd"]
     for ad in eski_dosyalar:
         try:
@@ -539,6 +540,12 @@ def tts_post(komut, v):
         tts.ses_sec(proje_klasoru(v["ad"]), v["dil"], v["id"], bool(v.get("varsayilan"))); return {"tamam": True}
     if komut == "sablon":
         tts.sablon_baslat(); return {"tamam": True}
+    if komut == "vox_kur":             # VoxCPM2 + Ahenk motoru: kurulum ve güncelleme
+        tts.vox_kur_baslat(); return {"tamam": True}
+    if komut == "vox_geri":
+        return {"surum": tts.vox_geri_al()}
+    if komut == "tasarla":             # tarifle yeni ses tasarla (VoxCPM2), kütüphaneye ekle
+        tts.tasarla_baslat(v.get("tarif"), v.get("dil"), v.get("ad")); return {"tamam": True}
     if komut == "cevir":     # seslendirme metinlerini ve ekrandaki yazıları başka dillere çevir
         ad, kaynak = v["ad"], v["kaynak"]
         hedefler = [h for h in v.get("hedefler") or [] if h in ceviri.DILLER and h != kaynak]
@@ -586,6 +593,21 @@ def tts_post(komut, v):
                     str(s["no"]) not in var or var[str(s["no"])].get("metin") not in (None, metin(s)))))]
         tts.uret_baslat(proje_klasoru(ad), dil, isler)
         return {"tamam": True, "sayi": len(isler)}
+    raise ValueError("Bilinmeyen komut")
+
+
+def muzik_post(komut, v):
+    """Müzik üretici (ACE-Step 1.5) ile ilgili POST istekleri."""
+    if komut == "kur":
+        muzik.kur_baslat(); return {"tamam": True}
+    if komut == "geri":
+        return {"surum": muzik.geri_al()}
+    if komut == "durdur":
+        muzik.durdur(); return {"tamam": True}
+    if komut == "uret":
+        muzik.uret_baslat(proje_klasoru(v["ad"]), v.get("tarif"), v.get("sure"), v.get("adet", 1),
+                          v.get("sozler", ""), v.get("adim", 8), v.get("dil", "en"))
+        return {"tamam": True}
     raise ValueError("Bilinmeyen komut")
 
 
@@ -673,6 +695,8 @@ class Isleyici(BaseHTTPRequestHandler):
                                                  proje_klasoru(q["ad"]) if q.get("ad") else None, q.get("dil")))
             if u.path == "/api/tts/yenilikler":
                 return self.gonder(200, {"liste": tts.yenilikler()})
+            if u.path == "/api/muzik/durum":   # müzik üretici durumu (kontrol=1/2: güncellemeye bak)
+                return self.gonder(200, muzik.durum(int(q.get("kontrol", 0))))
             if u.path.startswith("/tts-ses/"):     # ses kütüphanesindeki örnekler (dinlemek için)
                 sid = unquote(u.path[9:])
                 yol = tts.HAZIR_ORNEK if sid == "_hazir" else tts.ses_ornegi(sid)
@@ -712,6 +736,8 @@ class Isleyici(BaseHTTPRequestHandler):
             v = self.govde()
             if u.path.startswith("/api/tts/"):
                 return self.gonder(200, tts_post(u.path[9:], v))
+            if u.path.startswith("/api/muzik/"):
+                return self.gonder(200, muzik_post(u.path[11:], v))
             if u.path == "/api/sigdir":     # sahne başına: sesi sahneye nasıl sığdıralım
                 from engine import fit as sigdir
                 if not re.fullmatch(r"\w+", v["dil"]) or not re.fullmatch(r"\d{2}", v["hedef"]) or v["mod"] not in sigdir.MODLAR:
@@ -765,7 +791,8 @@ class Isleyici(BaseHTTPRequestHandler):
                 return self.gonder(200, {"ad": ad})
             if u.path == "/api/guncelleme":     # yeni sürümü indir, kur, stüdyoyu yeniden başlat
                 mesgul = "Önce süren video işinin bitmesini bekle." if IS["calisiyor"] else \
-                    "Önce süren seslendirme işinin bitmesini bekle." if tts.IS.get("calisiyor") else None
+                    "Önce süren seslendirme işinin bitmesini bekle." if tts.IS.get("calisiyor") else \
+                    "Önce süren müzik üretiminin bitmesini bekle." if muzik.MIS.get("calisiyor") else None
                 try:
                     guncelleme.baslat(mesgul)
                 except ValueError as e:
@@ -780,7 +807,7 @@ class Isleyici(BaseHTTPRequestHandler):
                 threading.Thread(target=bekle, daemon=True).start()
                 return self.gonder(200, {"tamam": True})
             if u.path == "/api/kapat":     # stüdyoyu kapat (Mac'te pencere olmadan çalışırken)
-                durdur(); tts.durdur()
+                durdur(); tts.durdur(); muzik.durdur()
                 threading.Thread(target=kapat, daemon=True).start()
                 return self.gonder(200, {"tamam": True})
             if u.path == "/api/ac":
@@ -948,7 +975,8 @@ input[type=range]{width:100%;accent-color:var(--gold)}
   <div class="alan"><div>Kalite</div><div class="sec">
    <label><input type="radio" name="kalite" value="normal" checked>Yüksek</label>
    <label><input type="radio" name="kalite" value="taslak">Hızlı taslak</label></div></div>
-  <div class="alan"><div>Arka müzik</div><select id="muzik" style="width:100%"></select>
+  <div class="alan"><div style="display:flex;align-items:center;gap:8px">Arka müzik<span class="bosluk"></span><button class="btn kucuk" onclick="muzikPanel()" title="Bilgisayarında ACE-Step ile telifsiz arka müzik üret">Müzik üret…</button></div><select id="muzik" style="width:100%"></select>
+   <div class="ttsBar" id="muzikBar" style="display:none;margin-top:8px"></div>
    <div style="display:flex;align-items:center;gap:10px;margin-top:8px"><span class="ipucu">Düzey</span><input type="range" id="muzikSes" min="0" max="100" value="35"><span id="muzikSesY" class="ipucu" style="width:36px;text-align:right">35%</span></div></div>
   <label class="onay"><input type="checkbox" id="altyazi" onchange="localStorage.setItem('altyazi',this.checked?1:0)">
    <span><b>Altyazıyı videoya göm</b>Konuşulan kelime sarı yanar. Whisper kontrolünden geçmiş seslerden çıkar; .srt dosyası her zaman yazılır.</span></label>
@@ -973,6 +1001,16 @@ const $=s=>document.querySelector(s);
 // Arayüz Türkçe yazılır; İngilizce seçiliyken ekrandaki yazılar aşağıdaki sözlükle çevrilir.
 let DIL=localStorage.getItem('dil')||((navigator.language||'tr').toLowerCase().startsWith('tr')?'tr':'en');
 const EN={
+"Motor:":"Engine:","Müzik üret…":"Make music…","Müzik üret":"Make music","Müzik üreticiyi kur":"Install music generator","VoxCPM'i kur":"Install VoxCPM","Ses tasarla":"Design a voice",
+"Ses tarifi":"Voice description","Ahenk duygusu":"Ahenk emotion","Metne bağlılık":"Text adherence","Kalite adımı":"Quality steps","Bunu kullan":"Use this","Sözlü":"With lyrics","Kaç tane":"How many","Müzik":"Music",
+"Doğal":"Natural","Sakin":"Calm","Neşeli":"Cheerful","Şaşkın":"Surprised","Empatik":"Empathetic","Üzgün":"Sad","Kızgın":"Angry","Merak":"Curious","Uzay":"Space","Sıcak / duygusal":"Warm / emotional","Gerilim":"Suspense",
+"Ahenk (akıcı Türkçe)":"Ahenk (fluent Turkish)","VoxCPM2 (30 dil, ses tasarımı)":"VoxCPM2 (30 languages, voice design)","Önceki sürüm":"Previous version","Güncellemeye bak":"Check for updates","✓ Güncel":"✓ Up to date","Yeni sürüm var":"New version available",
+"VoxCPM2 + Ahenk: akıcı Türkçe, 30 dil, tarifle ses tasarlama. ~12 GB yer.":"VoxCPM2 + Ahenk: fluent Turkish, 30 languages, design a voice from a description. ~12 GB of disk space.",
+"Ahenk'in okuyuş tonu (tüm sahneler)":"Ahenk's reading tone (all scenes)","2 önerilir · yüksek = daha net ama daha düz":"2 recommended · higher = clearer but flatter","10 hızlı · 16-20 daha temiz (yavaş)":"10 fast · 16–20 cleaner (slower)",
+"Hazır ses seçiliyken VoxCPM2 bu tarife göre konuşur. Her sahnede aynı sesi istiyorsan \"Ses tasarla\" ile kütüphaneye sabit bir ses ekle.":"With the built-in voice selected, VoxCPM2 speaks to this description. For the same voice in every scene, use \"Design a voice\" to add a fixed voice to the library.",
+"Ahenk kendi doğal Türkçe kadın sesiyle okur (ses kütüphanesi kullanılmaz). Videonun açıklamasına \"Ses: Ahenk TTS (Özgür Güler)\" yaz.":"Ahenk reads in its own natural Turkish female voice (the voice library is not used). Credit \"Voice: Ahenk TTS (Özgür Güler)\" in the video description.",
+"ACE-Step 1.5: bilgisayarında ücretsiz çalışan, ticari kullanıma uygun (MIT) müzik üretici. Tarif yazarsın, videona uygun sözsüz altlık üretir. ~10 GB yer, ilk kurulum 15-30 dk.":"ACE-Step 1.5: a free music generator that runs on your computer and is fine for commercial use (MIT). Describe the music and it makes an instrumental bed for your video. ~10 GB of disk space, first install takes 15–30 min.",
+"İngilizce tarif en iyi sonucu verir. Tarifte \"instrumental\" kalsın; konuşmanın altında sözsüz müzik daha iyi durur. Müzik konuşma sırasında kendiliğinden kısılır.":"English descriptions work best. Keep \"instrumental\" in the description; music without vocals sits better under narration. Music is lowered automatically while someone speaks.",
 "Animasyon Stüdyosu":"Animation Studio","İndiriliyor…":"Downloading…","Dosyalar açılıyor…":"Unpacking…","Yeni dosyalar yerleştiriliyor…":"Installing the new files…","Gerekli paketler güncelleniyor…":"Updating the required packages…",
 "Bu klasör git ile yönetiliyor; güncellemek için git pull kullan.":"This folder is managed with git; use git pull to update.","Önce süren video işinin bitmesini bekle.":"Wait for the running video job to finish first.","Önce süren seslendirme işinin bitmesini bekle.":"Wait for the running voice-over job to finish first.","Güncelleme zaten sürüyor.":"An update is already running.","Piksel":"Pixel","Piksel art":"Pixel art","Tarz: Claude bu projenin sahnelerini seçtiğin tarzda yazar.":"Style: Claude writes this project's scenes in the style you choose.",
 "Proje adı (küçük harf, rakam ve tire; örn: piri-reis)":"Project name (lowercase letters, numbers and dashes, for example: piri-reis)","Oluştur":"Create",
@@ -1162,6 +1200,7 @@ function metinDuzelt(no,el){ const dil=ANL_DIL, metin=el.value.replace(/\s+/g,' 
   bildir('Metin kaydedildi ✓'); if(ANL_ACIK&&document.activeElement.tagName!=='TEXTAREA')anlCiz() }); return METIN_KAYIT }
 let ANL={}, ANL_SES=null, ANL_NO=null, ANL_DIL=null, ANL_MOD='sahne', ANL_ACIK=false;
 let TTS_D=null, TTS_IZ=false, TTS_AYAR=false, TTS_LOG=false, TTS_YENI=null;
+let MZ_D=null, MZ_IZ=false, MZ_LOG=false, MZ_ACIK=false;
 let P=null, AD=null, T=0, OYNUYOR=false, SON=0, SES=true, FORMAT='dikey', FRAMES={}, KARELER={}, MUZIK=null, SFX={};
 async function api(y,v){const r=await fetch(y,v?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(v)}:{});return r.json()}
 function bildir(m,h){const b=$('#bildirim');b.textContent=m;b.className='gor'+(h?' hata':'');clearTimeout(b._t);b._t=setTimeout(()=>b.className='',3500)}
@@ -1263,7 +1302,7 @@ document.addEventListener('keydown',e=>{ if(e.target.tagName==='TEXTAREA'||e.tar
 // --- üretim
 let IPTAL=false;
 async function sesleriHazirla(diller){ // seçili dillerde sesi olmayan / metni değişmiş sahneleri önce seslendir
- if(!$('#onceSes').checked||!TTS_D||!TTS_D.kurulu)return true;
+ if(!$('#onceSes').checked||!TTS_D||!TTS_D.uretim_hazir)return true;
  for(const dil of diller){ if(!ttsDilVar(dil)||!eksikSes(dil).length)continue;
   $('#asama').textContent=`${dil.toUpperCase()}: ${eksikSes(dil).length} sahne seslendiriliyor…`;
   const o=await api('/api/tts/uret',{ad:AD,dil,hedef:'eksik'}); if(o.hata){bildir(o.hata,1);return false}
@@ -1351,7 +1390,8 @@ async function anlYenile(){ const o=await api('/api/anlatim?ad='+encodeURICompon
 async function sigdirSec(no,mod){ const o=await api('/api/sigdir',{ad:AD,dil:ANL_DIL,hedef:String(no).padStart(2,'0'),mod}); if(o.hata)return bildir(o.hata,1); await anlYenile() }
 // --- Chatterbox (bilgisayarda yapay zeka seslendirme)
 const tarih=t=>t?new Date(t).toLocaleDateString(DIL==='tr'?'tr-TR':'en-GB',{day:'numeric',month:'short',year:'numeric'}):'';
-function ttsDilVar(dil){ return !!(TTS_D&&TTS_D.kurulu&&(!TTS_D.diller.length||TTS_D.diller.includes(dil))) }
+function ttsDilVar(dil){ const L=TTS_D&&(TTS_D.uretim_diller||TTS_D.diller)||[]; return !!(TTS_D&&TTS_D.uretim_hazir&&(!L.length||L.includes(dil))) }
+const MOTOR_AD={chatterbox:'Chatterbox',voxcpm:'VoxCPM2',ahenk:'Ahenk'};
 const ttsQ=k=>`/api/tts/durum?ad=${encodeURIComponent(AD||'')}&dil=${ANL_DIL||($('#onizDil')&&$('#onizDil').value)||'tr'}`+(k?'&kontrol='+k:'');
 async function ttsDurum(kontrol){ TTS_D=await api(ttsQ(kontrol)); ttsRozet();
  if(ANL_ACIK)anlCiz(); if(TTS_D.is.calisiyor)ttsIzle() }
@@ -1361,12 +1401,15 @@ async function ttsIzle(){ if(TTS_IZ)return; TTS_IZ=true; let son=-1, ilk=true;
   if(ilk&&ANL_ACIK){anlCiz(); ilk=false} else ttsCiz();
   if((is.tur==='uretim'||is.tur==='kontrol')&&is.biten!==son){ if(son>=0)await anlYenile(); son=is.biten }
   if(!is.calisiyor)break; await new Promise(r=>setTimeout(r,1000)) }
- TTS_IZ=false; await ttsDurum(); if(TTS_D.is.tur==='ceviri'){const t=T; await projeAc(AD); git(Math.min(t,P.sure-0.01)); CEV_YENI=[]} await anlYenile(); ttsRozet();
+ TTS_IZ=false; await ttsDurum();
+ if(TTS_D.is.tur==='tasarim'&&TTS_D.is.yeni_ses&&!TTS_D.is.hata){ const y=TTS_D.is.yeni_ses; TTS_D.is.yeni_ses=null;
+  if(confirm(`Yeni ses kütüphaneye eklendi ✓\n\nBu projenin ${ANL_DIL.toUpperCase()} seslendirmesinde bu ses kullanılsın mı? (Önce Ses ayarları'ndaki listeden ▶ ile dinleyebilirsin.)`)) await sesSec(y) }
+ if(TTS_D.is.tur==='ceviri'){const t=T; await projeAc(AD); git(Math.min(t,P.sure-0.01)); CEV_YENI=[]} await anlYenile(); ttsRozet();
  if(TTS_D.is.hata)bildir(TTS_D.is.hata,1); else bildir(TTS_D.is.asama) }
 function ttsCiz(){ const el=$('#ttsBar'), d=TTS_D; if(!el)return; if(!d){el.innerHTML='<span class="ipucu">Chatterbox durumu alınıyor…</span>';return}
  const is=d.is; let h='';
  if(is.calisiyor){
-  h=`<div class="ttsSatir"><b>Chatterbox</b><span>${kac(is.asama)}</span><span class="bosluk"></span>
+  h=`<div class="ttsSatir"><b>${/^(vox|tasarim)/.test(is.tur||'')?'VoxCPM':'Chatterbox'}</b><span>${kac(is.asama)}</span><span class="bosluk"></span>
    <button class="btn kucuk kirmizi" onclick="ttsDurdur()">■ Durdur</button><button class="btn kucuk" onclick="TTS_LOG=!TTS_LOG;ttsCiz()">Kayıtlar</button></div>
    <div class="ttsIler"><div style="width:${Math.max(3,is.yuzde)}%"></div></div>`;
  } else if(!d.kurulu){
@@ -1381,8 +1424,10 @@ function ttsCiz(){ const el=$('#ttsBar'), d=TTS_D; if(!el)return; if(!d){el.inne
    ${d.eski_var?`<button class="btn kucuk" onclick="ttsGeri()" title="Bir önceki kurulu sürüme dön${d.eski_surum?' ('+tarih(d.eski_surum.tarih)+')':''}">Önceki sürüm</button>`:''}
    <button class="btn kucuk" onclick="ttsKontrol()">Güncellemeye bak</button><button class="btn kucuk" onclick="TTS_AYAR=!TTS_AYAR;ttsCiz()">Ses ayarları</button>
    <button class="btn kucuk" onclick="TTS_LOG=!TTS_LOG;ttsCiz()">Kayıtlar</button></div>`;
-  if(!ttsDilVar(ANL_DIL)) h+=`<div class="uyari">Chatterbox "${ANL_DIL}" dilini desteklemiyor; bu dil için sesi elle yükle.</div>`;
-  if(ttsDilVar(ANL_DIL)&&d.sesler){ const sec=d.secili||'hazir', bu=d.sesler.find(x=>x.id===sec);
+  h+=motorSatir();
+  if(d.uretim_hazir&&!ttsDilVar(ANL_DIL)) h+=`<div class="uyari">${MOTOR_AD[d.motor]} "${ANL_DIL}" dilini desteklemiyor; bu dil için başka motor seç ya da sesi elle yükle.</div>`;
+  if(d.motor==='ahenk'&&ANL_DIL==='tr') h+=`<div class="ttsSatir"><b>TR sesi:</b><span class="ipucu">Ahenk kendi doğal Türkçe kadın sesiyle okur (ses kütüphanesi kullanılmaz). Videonun açıklamasına "Ses: Ahenk TTS (Özgür Güler)" yaz.</span></div>`;
+  else if(ttsDilVar(ANL_DIL)&&d.sesler){ const sec=d.secili||'hazir', bu=d.sesler.find(x=>x.id===sec);
    h+=`<div class="ttsSatir"><b>${ANL_DIL.toUpperCase()} sesi:</b><select id="sesSec" onchange="sesSec(this.value)" style="min-width:240px">${d.sesler.map(x=>`<option value="${x.id}" ${x.id===sec?'selected':''}>${kac(x.ad)}</option>`).join('')}</select>
     ${bu&&bu.url?`<button class="btn kucuk" onclick="sesCal('${bu.url}',this)">▶ Dinle</button>`:''}
     <span class="ipucu">${d.secim_kaynak==='proje'?'bu projeye özel':'varsayılan'}</span>
@@ -1391,12 +1436,13 @@ function ttsCiz(){ const el=$('#ttsBar'), d=TTS_D; if(!el)return; if(!d){el.inne
   if(TTS_YENI) h+=`<div class="yeniList"><b>Son kurduğundan beri değişenler:</b><br>${TTS_YENI.length?TTS_YENI.map(x=>`• ${kac(x.mesaj)} <span class="ipucu">${tarih(x.tarih)}</span>`).join('<br>'):'Liste boş.'}</div>`;
   if(TTS_AYAR) h+=ttsAyarHtml();
  }
+ if(!is.calisiyor&&!d.kurulu&&d.vox) h+=motorSatir();
  if(is.hata&&!is.calisiyor) h+=`<div class="uyari">Son işlem: ${kac(is.hata)}</div>`;
  if(TTS_LOG) h+=`<div class="kayitK" id="ttsKayit">${kac(is.log.join('\n'))||'Kayıt yok.'}</div>`;
  el.innerHTML=h; const k=$('#ttsKayit'); if(k)k.scrollTop=1e9 }
 function ttsAyarHtml(){ const a=TTS_D.ayar, L=TTS_D.sesler||[];
- const rozet={hazir:'Chatterbox',sablon:'şablon',kopya:'kopya',yuklenen:'yüklenen'};
- const satir=x=>`<div class="refSatir"><span class="sb" style="flex:1" title="${kac(x.ad)}">${kac(x.ad)}</span><span class="rozet">${rozet[x.tur]||x.tur}</span>
+ const rozet={hazir:MOTOR_AD[TTS_D.motor]||'Chatterbox',sablon:'şablon',kopya:'kopya',yuklenen:'yüklenen',tasarim:'tasarım'};
+ const satir=x=>`<div class="refSatir"><span class="sb" style="flex:1" title="${kac(x.tarif||x.ad)}">${kac(x.ad)}</span><span class="rozet">${rozet[x.tur]||x.tur}</span>
   ${x.url?`<button class="btn kucuk" onclick="sesCal('${x.url}',this)" title="Dinle / durdur">▶</button>`:''}
   ${x.id!=='hazir'||TTS_D.hazir_ornek?`<button class="btn kucuk" onclick="sesTuret('${x.id}')" title="Bu sesin kalın ya da ince bir kopyasını oluştur">Kopya</button>`:''}
   ${x.id!=='hazir'?`<button class="btn kucuk" onclick="sesAd('${x.id}')" title="Yeniden adlandır">Ad</button><button class="btn kucuk kirmizi" onclick="sesSil('${x.id}')" title="Sil">Sil</button>`:''}</div>`;
@@ -1415,6 +1461,8 @@ function ttsAyarHtml(){ const a=TTS_D.ayar, L=TTS_D.sesler||[];
     ${kay('sDur','Cümle arası duraklama (sn)',0,1.2,x.duraklama,'Her cümleden sonra bırakılan sessizlik')}
     <div style="display:flex;gap:6px"><button class="btn kucuk" onclick="sesAyarKaydet('${x.id}')">Bu ses için kaydet</button>
     ${x.url&&x.id!=='hazir'?`<button class="btn kucuk" onclick="sesOlc('${x.id}')" title="Ses örneğindeki konuşma hızını ölçer ve ona göre ayarlar">Kayda göre ayarla</button>`:''}</div></div>` })()}
+  ${voxAyarHtml(a)}
+  <div style="margin:6px 0 4px"><b>Chatterbox</b></div>
   ${kay('aDuygu','Duygu / canlılık',0.25,1.5,a.duygu,'0.5 doğal · 0.7+ daha coşkulu')}${kay('aCfg','Örneğe bağlılık / tempo',0,1,a.cfg,'Örnek hızlı konuşuyorsa ya da başka dildeyse 0.3 dene')}${kay('aSic','Çeşitlilik',0.4,1.2,a.sicaklik,'Düşük = daha düz ve tutarlı')}
   <label style="display:flex;gap:8px;align-items:center;margin:4px 0 2px;font-size:13px"><input type="checkbox" id="aKontrol" ${a.otomatik_kontrol!==false?'checked':''}> Üretince Whisper ile kontrol et (altyazı zamanları da çıkar)</label>
   <label style="display:flex;gap:8px;align-items:center;margin:2px 0 10px;font-size:13px"><input type="checkbox" id="aTekrar" ${a.otomatik_tekrar!==false?'checked':''}> Kelime atlanmışsa bir kez otomatik yeniden üret</label>
@@ -1433,6 +1481,7 @@ async function ttsYenilikler(){ const o=await api('/api/tts/yenilikler'); TTS_YE
 async function ttsGeri(){ if(!confirm('Bir önceki Chatterbox sürümüne dönülsün mü? (Tekrar basarsan yeni sürüme geri gelir.)'))return;
  const o=await api('/api/tts/geri',{}); if(o.hata)return bildir(o.hata,1); bildir('Önceki sürüme dönüldü ('+tarih(o.surum.tarih)+')'); ttsDurum()}
 async function ttsAyarKaydet(){ const v={duygu:+$('#aDuygu').value,cfg:+$('#aCfg').value,sicaklik:+$('#aSic').value,otomatik_kontrol:$('#aKontrol').checked,otomatik_tekrar:$('#aTekrar').checked}; if($('#aModel'))v.model=$('#aModel').value;
+ if($('#aVoxCfg')){v.vox_cfg=+$('#aVoxCfg').value; v.vox_adim=+$('#aVoxAdim').value} if($('#aDuyguA'))v.ahenk_duygu=$('#aDuyguA').value; if($('#aTarif'))v.tarif=$('#aTarif').value;
  const o=await api('/api/tts/ayar',v); if(o.hata)return bildir(o.hata,1); bildir('Ses ayarları kaydedildi'); ttsDurum()}
 function sesYukle(){ const inp=$('#refDosya'); inp.value=''; inp.onchange=async()=>{ const f=inp.files[0]; if(!f)return;
   const ad=prompt('Bu sese bir isim ver (örn: Benim sesim, Kadın anlatıcı, Kalın erkek):', f.name.replace(/\.[^.]+$/,'')); if(ad===null)return;
@@ -1453,6 +1502,81 @@ async function sesTuret(id){ const o=prompt('Ne kadar kalın ya da ince olsun?\n
  const r=await api('/api/tts/ses_turet',{id,oran:parseFloat(o.replace(',','.'))}); if(r.hata)return bildir(r.hata,1); bildir('Yeni ses oluşturuldu ✓ Listeden dinleyebilirsin'); ttsDurum()}
 async function sablonOlustur(){ if(!confirm('Chatterbox\'un hazır sesinden bir örnek kaydedilip ondan kalın, çok kalın ve ince şablon sesler türetilecek. Birkaç dakika sürer. Devam?'))return;
  const o=await api('/api/tts/sablon',{}); if(o.hata)return bildir(o.hata,1); ttsIzle()}
+// --- seslendirme motoru seçimi (Chatterbox / VoxCPM2 / Ahenk)
+function motorSatir(){ const d=TTS_D, v=d.vox||{}; let g='';
+ if(v.kurulu){ const s=v.surum;
+  if(v.guncelleme_var) g=`<span class="uyari" style="font-size:13px">VoxCPM ${kac(v.son.surum)} çıktı</span><button class="btn kucuk ana" onclick="voxKur(1)">Güncelle</button>`;
+  else if(v.son&&!v.son.hata) g=`<span class="tamam">✓ Güncel</span>`;
+  g=`<span class="ipucu">VoxCPM ${kac(s.surum)}${s.gpu?' · '+kac(s.gpu):''}</span>`+g+(v.eski_var?`<button class="btn kucuk" onclick="voxGeri()" title="Bir önceki VoxCPM sürümüne dön">Önceki sürüm</button>`:'');
+ } else g=`<span class="ipucu">VoxCPM2 + Ahenk: akıcı Türkçe, 30 dil, tarifle ses tasarlama. ~12 GB yer.</span><button class="btn kucuk ana" onclick="voxKur()">VoxCPM'i kur</button>`;
+ return `<div class="ttsSatir"><b>Motor:</b><select onchange="motorSec(this.value)">${['chatterbox','voxcpm','ahenk'].map(m=>`<option value="${m}" ${m===d.motor?'selected':''}>${m==='ahenk'?'Ahenk (akıcı Türkçe)':m==='voxcpm'?'VoxCPM2 (30 dil, ses tasarımı)':'Chatterbox'}</option>`).join('')}</select>${g}</div>` }
+async function motorSec(m){ if(m!=='chatterbox'&&!(TTS_D.vox&&TTS_D.vox.kurulu)){ ttsCiz(); return voxKur() }
+ const o=await api('/api/tts/ayar',{motor:m}); if(o.hata)return bildir(o.hata,1);
+ bildir(m==='ahenk'?'Ahenk seçildi: Türkçe sahneler Ahenk ile, diğer diller VoxCPM2 ile seslendirilir.':MOTOR_AD[m]+' seçildi. Yeni üretimlerde kullanılacak.'); await ttsDurum(); if(ANL_ACIK)anlCiz() }
+async function voxKur(guncelle){
+ if(!confirm(guncelle?'VoxCPM güncellensin mi?\n\nYeni sürüm ayrı bir klasöre kurulup test edilir, sonra eskisiyle yer değiştirir. Sorun olursa "Önceki sürüm" ile geri dönersin.'
+  :'VoxCPM2 + Ahenk kurulsun mu?\n\n• Akıcı Türkçe (Ahenk), 30 dil, tarifle ses tasarlama ve ses kopyalama\n• ~12 GB disk alanı (program + modeller)\n• İlk kurulum 15-30 dk; modeller ilk seslendirmede iner\n• Chatterbox\'a ve stüdyonun Python\'una dokunmaz, ayrı bir ortama kurulur'))return;
+ const o=await api('/api/tts/vox_kur',{}); if(o.hata)return bildir(o.hata,1); ttsIzle()}
+async function voxGeri(){ if(!confirm('Bir önceki VoxCPM sürümüne dönülsün mü? (Tekrar basarsan yeni sürüme geri gelir.)'))return;
+ const o=await api('/api/tts/vox_geri',{}); if(o.hata)return bildir(o.hata,1); bildir('Önceki VoxCPM sürümüne dönüldü'); ttsDurum()}
+function voxAyarHtml(a){ const d=TTS_D; if(!(d.vox&&d.vox.kurulu))return '';
+ const kay=(id,ad,min,max,st,deg,ip)=>`<label class="kay"><span>${ad} <b id="${id}Y">${deg}</b></span><input type="range" id="${id}" min="${min}" max="${max}" step="${st}" value="${deg}" oninput="$('#${id}Y').textContent=this.value"><span class="ipucu">${ip}</span></label>`;
+ return `<div style="background:#151617;border-radius:6px;padding:10px;margin-bottom:12px"><div style="margin-bottom:6px"><b>VoxCPM2 / Ahenk</b></div>
+  <label class="kay"><span>Ses tarifi</span><textarea id="aTarif" rows="2" style="width:100%" placeholder="örn: sıcak, sakin, orta yaşlı kadın anlatıcı, hafif gülümseyerek">${kac(a.tarif||'')}</textarea><span class="ipucu">Hazır ses seçiliyken VoxCPM2 bu tarife göre konuşur. Her sahnede aynı sesi istiyorsan "Ses tasarla" ile kütüphaneye sabit bir ses ekle.</span></label>
+  <div style="display:flex;gap:6px;margin:0 0 8px 200px"><button class="btn kucuk" onclick="sesTasarla()">Ses tasarla</button></div>
+  <label class="kay"><span>Ahenk duygusu</span><select id="aDuyguA">${(d.ahenk_duygular||[]).map(([k,ad])=>`<option value="${k}" ${k===(a.ahenk_duygu||'')?'selected':''}>${ad}</option>`).join('')}</select><span class="ipucu">Ahenk'in okuyuş tonu (tüm sahneler)</span></label>
+  ${kay('aVoxCfg','Metne bağlılık',1,3.5,0.1,a.vox_cfg??2,'2 önerilir · yüksek = daha net ama daha düz')}
+  ${kay('aVoxAdim','Kalite adımı',4,30,1,a.vox_adim??10,'10 hızlı · 16-20 daha temiz (yavaş)')}</div>` }
+async function sesTasarla(){ const tarif=($('#aTarif')&&$('#aTarif').value||'').trim(); if(!tarif)return bildir('Önce sesi tarif et (örn: sıcak, sakin, orta yaşlı kadın anlatıcı).',1);
+ const ad=prompt('Bu sese bir isim ver:',tarif.slice(0,40)); if(ad===null)return;
+ const o=await api('/api/tts/tasarla',{tarif,ad,dil:ANL_DIL}); if(o.hata)return bildir(o.hata,1); ttsIzle()}
+// --- müzik üretici (ACE-Step 1.5)
+async function muzikPanel(){ MZ_ACIK=!MZ_ACIK; $('#muzikBar').style.display=MZ_ACIK?'flex':'none'; if(MZ_ACIK){ muzikCiz(); await muzikDurum() } }
+async function muzikDurum(k){ MZ_D=await api('/api/muzik/durum'+(k?'?kontrol='+k:'')); muzikCiz(); if(MZ_D.is.calisiyor)muzikIzle() }
+async function muzikIzle(){ if(MZ_IZ)return; MZ_IZ=true;
+ while(true){ MZ_D=await api('/api/muzik/durum'); muzikCiz(); if(!MZ_D.is.calisiyor)break; await new Promise(r=>setTimeout(r,1500)) }
+ MZ_IZ=false; if(MZ_D.is.hata)bildir(MZ_D.is.hata,1); else bildir(MZ_D.is.asama);
+ if(MZ_D.is.tur==='uretim'&&MZ_D.is.dosyalar.length) await muzikListeYenile() }
+async function muzikListeYenile(sec){ if(!AD)return; const o=await api('/api/proje?ad='+encodeURIComponent(AD)); if(!o.sesler)return; P.sesler=o.sesler;
+ const m=sec||$('#muzik').value; $('#muzik').innerHTML='<option value="">Müzik yok</option>'+P.sesler.map(s=>`<option value="${s.ad}" ${s.ad==m?'selected':''}>${s.ad}${s.kaynak=='proje'?' (proje)':''}</option>`).join('');
+ if(sec){ $('#muzik').onchange(); bildir('Arka müzik seçildi ✓') } muzikCiz() }
+function muzikCiz(){ const el=$('#muzikBar'), d=MZ_D; if(!el||!MZ_ACIK)return; if(!d){el.innerHTML='<span class="ipucu">Müzik üretici durumu alınıyor…</span>';return}
+ const is=d.is; let h=''; const kayit=`<button class="btn kucuk" onclick="MZ_LOG=!MZ_LOG;muzikCiz()">Kayıtlar</button>`;
+ if(is.calisiyor){
+  h=`<div class="ttsSatir"><b>Müzik</b><span>${kac(is.asama)}</span><span class="bosluk"></span><button class="btn kucuk kirmizi" onclick="api('/api/muzik/durdur',{});bildir('Durduruluyor…')">■ Durdur</button>${kayit}</div>
+   <div class="ttsIler"><div style="width:${Math.max(3,is.yuzde)}%"></div></div>`;
+ } else if(!d.kurulu){
+  h=`<div class="ttsSatir"><span class="ipucu">ACE-Step 1.5: bilgisayarında ücretsiz çalışan, ticari kullanıma uygun (MIT) müzik üretici. Tarif yazarsın, videona uygun sözsüz altlık üretir. ~10 GB yer, ilk kurulum 15-30 dk.</span>
+   <span class="bosluk"></span><button class="btn kucuk ana" onclick="muzikKurBas()">Müzik üreticiyi kur</button>${is.log.length?kayit:''}</div>`;
+ } else {
+  const s=d.surum; let g='';
+  if(d.guncelleme_var) g=`<span class="uyari" style="font-size:13px">Yeni sürüm var</span><button class="btn kucuk ana" onclick="muzikKurBas(1)">Güncelle</button>`;
+  else if(d.son&&!d.son.hata) g=`<span class="tamam">✓ Güncel</span>`;
+  const sure=Math.max(10,Math.ceil((P&&P.sure)||30)+2);
+  h=`<div class="ttsSatir"><b>ACE-Step</b><span class="ipucu">${tarih(s.tarih)}${s.gpu?' · '+kac(s.gpu):''}</span>${g}<span class="bosluk"></span>
+    ${d.eski_var?`<button class="btn kucuk" onclick="muzikGeri()">Önceki sürüm</button>`:''}<button class="btn kucuk" onclick="muzikDurum(2)">Güncellemeye bak</button>${kayit}</div>
+   <div style="display:flex;gap:6px;flex-wrap:wrap">${d.tarifler.map(([ad,t])=>`<button class="btn kucuk" onclick="$('#mzTarif').value=this.dataset.t" data-t="${kac(t)}">${kac(ad)}</button>`).join('')}</div>
+   <textarea id="mzTarif" rows="3" style="width:100%" placeholder="Nasıl bir müzik? örn: calm ambient documentary, soft synth pads, gentle piano, 90 bpm, instrumental">${kac(localStorage.getItem('mzTarif')||'')}</textarea>
+   <div class="ttsSatir"><span class="ipucu">Süre</span><input type="number" id="mzSure" min="10" max="600" value="${sure}" style="width:70px"><span class="ipucu">sn</span>
+    <span class="ipucu">Kaç tane</span><select id="mzAdet"><option>1</option><option selected>2</option><option>3</option></select>
+    <label style="display:flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="mzSoz" onchange="$('#mzSozler').style.display=this.checked?'block':'none'"> Sözlü</label>
+    <span class="bosluk"></span><button class="btn kucuk ana" onclick="muzikUret()">Müzik üret</button></div>
+   <textarea id="mzSozler" rows="4" style="width:100%;display:none" placeholder="[verse] ... [chorus] ..."></textarea>
+   <div class="ipucu">İngilizce tarif en iyi sonucu verir. Tarifte "instrumental" kalsın; konuşmanın altında sözsüz müzik daha iyi durur. Müzik konuşma sırasında kendiliğinden kısılır.</div>`;
+  if(is.dosyalar&&is.dosyalar.length) h+=`<div>${is.dosyalar.map(f=>`<div class="refSatir"><span class="sb" style="flex:1">${kac(f)}</span><button class="btn kucuk" onclick="sesCal('/k/projeler/${encodeURIComponent(AD)}/${f.split('/').map(encodeURIComponent).join('/')}',this)">▶</button><button class="btn kucuk" onclick="muzikListeYenile('${kac(f)}')">Bunu kullan</button></div>`).join('')}</div>`;
+ }
+ if(is.hata&&!is.calisiyor) h+=`<div class="uyari">Son işlem: ${kac(is.hata)}</div>`;
+ if(MZ_LOG) h+=`<div class="kayitK" id="mzKayit">${kac(is.log.join('\n'))||'Kayıt yok.'}</div>`;
+ const t=$('#mzTarif')&&$('#mzTarif').value; el.innerHTML=h; if(t&&$('#mzTarif'))$('#mzTarif').value=t; const k=$('#mzKayit'); if(k)k.scrollTop=1e9 }
+async function muzikKurBas(guncelle){
+ if(!confirm(guncelle?'Müzik üretici güncellensin mi? Yeni sürüm ayrı kurulup test edilir; sorun olursa "Önceki sürüm" ile geri dönersin.'
+  :'ACE-Step müzik üretici kurulsun mu?\n\n• ~10 GB disk alanı (program + modeller)\n• İlk kurulum 15-30 dk, modeller ilk üretimde iner\n• Stüdyonun Python\'una dokunmaz, ayrı bir ortama kurulur'))return;
+ const o=await api('/api/muzik/kur',{}); if(o.hata)return bildir(o.hata,1); muzikIzle()}
+async function muzikGeri(){ if(!confirm('Müzik üreticinin bir önceki sürümüne dönülsün mü?'))return;
+ const o=await api('/api/muzik/geri',{}); if(o.hata)return bildir(o.hata,1); bildir('Önceki sürüme dönüldü'); muzikDurum()}
+async function muzikUret(){ if(projeYok())return; const tarif=$('#mzTarif').value.trim(); if(!tarif)return bildir('Nasıl bir müzik istediğini yaz ya da hazır tariflerden birine bas.',1);
+ localStorage.setItem('mzTarif',tarif); const soz=$('#mzSoz').checked?$('#mzSozler').value.trim():'';
+ const o=await api('/api/muzik/uret',{ad:AD,tarif,sure:+$('#mzSure').value,adet:+$('#mzAdet').value,sozler:soz,dil:(P&&P.diller&&P.diller[0])||'en'}); if(o.hata)return bildir(o.hata,1); muzikIzle()}
 // --- mikrofonla ses örneği kaydı
 const OKU={
  tr:'Merhaba, ben anlatıcınız. Bugün sizi kısa ama ilginç bir yolculuğa çıkarıyorum. Bazen en sıradan görünen şeylerin arkasında şaşırtıcı hikâyeler saklıdır. Bir fincan kahve, eski bir harita ya da tek bir karar, tarihin akışını değiştirebilir. Hazırsanız başlayalım. Sonuna kadar izleyin, çünkü en ilginç kısım en sonda.',
@@ -1585,7 +1709,8 @@ SUNUCU = {"s": None}
 
 def kapat():
     time.sleep(0.5)
-    tts.ISCI.durdur()
+    tts.tum_iscileri_durdur()
+    muzik.sunucu_durdur()
     if SUNUCU["s"]:
         SUNUCU["s"].shutdown()
 
@@ -1630,12 +1755,14 @@ def main():
     if "--tarayici-acma" not in sys.argv:
         threading.Timer(0.8, lambda: webbrowser.open(adres)).start()
     tts.arkaplan_baslat()
+    muzik.arkaplan_baslat()
     try:
         sunucu.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
-        tts.ISCI.durdur()
+        tts.tum_iscileri_durdur()
+        muzik.sunucu_durdur()
         print("Stüdyo kapandı.")
 
 

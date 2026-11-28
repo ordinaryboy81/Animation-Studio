@@ -2,6 +2,7 @@
 projects/*
 !projects/.gitkeep
 tts/
+music_engine/
 data/studio.log
 data/.kisayol
 .ortam/

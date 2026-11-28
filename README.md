@@ -17,6 +17,10 @@ voice-over, translation, subtitles and the final video. Nothing is uploaded anyw
 - Vertical, wide and square formats.
 - **Voice-over on your computer** with Chatterbox: built-in voices, or your own voice from a
   20-second recording. The same voice can narrate in 20+ languages.
+- **More voice engines**: VoxCPM2 (30 languages, 48 kHz, design a voice from a written
+  description) and Ahenk (fluent, natural Turkish built on VoxCPM2), installed in one click.
+- **Background music on your computer** with ACE-Step 1.5: describe the mood, pick a length,
+  and the studio writes instrumental tracks into the project.
 - **Automatic checking** with Whisper: every generated line is listened to and compared with the
   script, and a line with a skipped word is regenerated.
 - **Fit to scene**: audio that runs longer than its scene is sped up slightly or the scene is
@@ -51,6 +55,8 @@ does not (PyTorch no longer ships Intel macOS builds). You can still upload audi
 | --- | --- | --- |
 | Python and base packages | first start | about 300 MB |
 | Chatterbox voice-over | when you press Install Chatterbox | about 10 GB with its model |
+| VoxCPM2 + Ahenk voice-over (optional) | when you press Install VoxCPM | about 12 GB with the models |
+| ACE-Step music generator (optional) | when you press Install music generator | about 10 GB with the models |
 | Whisper | first voice-over check | about 1.6 GB |
 | Translation model | first translation | about 8 GB |
 
@@ -98,6 +104,8 @@ File and folder names are in English. The code's comments, the project file form
 | `studio.py` | the studio: local web server and interface |
 | `render.py` | renderer: scenes to frames to video, audio mix, subtitles |
 | `voice.py`, `engine/voice_worker.py` | Chatterbox, Whisper and translation workers |
+| `engine/voxcpm_worker.py` | VoxCPM2 / Ahenk voice-over worker |
+| `music.py` | ACE-Step background music generator |
 | `translation.py` | translation storage |
 | `updater.py`, `changelog.json` | self-update from this repository, and its release notes |
 | `engine/vector/`, `engine/3d/`, `engine/pixel/` | the three scene engines (vector, Three.js 3D, pixel art) |

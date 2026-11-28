@@ -9,6 +9,9 @@ Yapı (hepsi stüdyo klasörünün içinde, 'tts/' altında):
   tts/sesler/       ses kütüphanesi: <ses>/ornek.wav + bilgi.json (klonlama örnekleri, şablonlar)
   tts/surum.json    kurulu sürüm bilgisi
   tts/ayarlar.json  ses ayarları
+  tts/vox/          VoxCPM2 + Ahenk'in kendi Python ortamı (isteğe bağlı ikinci seslendirme motoru)
+  tts/vox_old/      VoxCPM'in bir önceki sürümü
+  tts/vox_surum.json
 """
 import json
 import os
@@ -31,16 +34,33 @@ AYAR = os.path.join(TTS, "ayarlar.json")
 REFERANS = os.path.join(TTS, "referans")
 HF = os.path.join(TTS, "model")
 ISCI_BETIK = os.path.join(KOK, "engine", "voice_worker.py")
+VOX = os.path.join(TTS, "vox")                     # VoxCPM2 / Ahenk ortamı
+VOX_YENI = os.path.join(TTS, "vox_new")
+VOX_ESKI = os.path.join(TTS, "vox_old")
+VOX_SURUM = os.path.join(TTS, "vox_surum.json")
+VOX_SURUM_ESKI = os.path.join(TTS, "vox_surum_old.json")
+VOX_BETIK = os.path.join(KOK, "engine", "voxcpm_worker.py")
 GIZLI = 0x08000000 if os.name == "nt" else 0
 
 REPO = "resemble-ai/chatterbox"
 PERTH = "resemble-ai/Perth"
 MAC = sys.platform == "darwin"
 TORCH_SECENEK = ["auto"] if MAC else ["cu126", "cu128", "auto"]   # Windows: ekran kartı görünene kadar sırayla denenir
+VOX_TORCH = ["auto"] if MAC else ["cu128", "cu126", "auto"]
+VOX_PAKETLER = ["voxcpm", "soundfile", "scipy", "setuptools<81", "torch>=2.7,<2.10", "torchaudio>=2.7,<2.10"]
+TRNORM = "https://github.com/ozguradmin/ahenk-turkish-tts/archive/refs/heads/main.zip"   # Türkçe sayı/saat okunuşu
+# Seslendirme motorları: chatterbox (23 dil, MIT) · voxcpm (VoxCPM2, 30 dil, ses tasarımı, Apache-2.0)
+# · ahenk (VoxCPM2 üzerine Türkçe LoRA, CC BY 4.0: videonun açıklamasına "Ses: Ahenk (Özgür Güler)" yaz)
+MOTORLAR = ("chatterbox", "voxcpm", "ahenk")
+VOX_DILLER = ["ar", "da", "de", "el", "en", "es", "fi", "fr", "he", "hi", "id", "it", "ja", "km", "ko", "lo", "ms", "my",
+              "nl", "no", "pl", "pt", "ru", "sv", "sw", "th", "tl", "tr", "vi", "zh"]
+AHENK_DUYGULAR = [["", "Doğal"], ["calm", "Sakin"], ["cheerful", "Neşeli"], ["surprised", "Şaşkın"],
+                  ["empathetic", "Empatik"], ["sad", "Üzgün"], ["angry", "Kızgın"]]
 ANLATIM_UZ = (".mp3", ".wav", ".m4a", ".ogg", ".aac", ".flac")
 REF_UZ = (".mp3", ".wav", ".m4a", ".mp4", ".ogg", ".aac", ".flac", ".webm", ".opus")
 BOSTA_KAPAT_SN = 600                              # 10 dk kullanılmazsa model GPU'dan çıkarılır
-VARSAYILAN_AYAR = {"model": "", "duygu": 0.5, "cfg": 0.5, "sicaklik": 0.8, "otomatik_kontrol": True, "otomatik_tekrar": True}
+VARSAYILAN_AYAR = {"model": "", "duygu": 0.5, "cfg": 0.5, "sicaklik": 0.8, "otomatik_kontrol": True, "otomatik_tekrar": True,
+                   "motor": "chatterbox", "vox_cfg": 2.0, "vox_adim": 10, "ahenk_duygu": "", "tarif": ""}
 KONTROL_ESIK = 0.95      # Whisper'ın duyduğu ile senaryonun benzerliği bunun altındaysa sahne "şüpheli"
 
 IS = {"calisiyor": False, "tur": None, "asama": "", "yuzde": 0, "log": [], "hata": None, "biten": 0, "toplam": 0}
@@ -201,6 +221,16 @@ def ayar_kaydet(v):
         a["model"] = str(v["model"])
     if "ceviri_model" in v:
         a["ceviri_model"] = str(v["ceviri_model"]).strip()
+    if v.get("motor") in MOTORLAR:
+        a["motor"] = v["motor"]
+    if "vox_cfg" in v:
+        a["vox_cfg"] = round(max(1.0, min(3.5, float(v["vox_cfg"]))), 2)
+    if "vox_adim" in v:
+        a["vox_adim"] = int(max(4, min(30, int(float(v["vox_adim"])))))
+    if "ahenk_duygu" in v and v["ahenk_duygu"] in [d for d, _ in AHENK_DUYGULAR]:
+        a["ahenk_duygu"] = v["ahenk_duygu"]
+    if "tarif" in v:
+        a["tarif"] = " ".join(str(v["tarif"]).split())[:300]
     _json_yaz(AYAR, a)
     return a
 
@@ -251,7 +281,8 @@ def _gocur():
 def ses_listesi(ses_suresi):
     _gocur()
     hz = ((_json(AYAR, {}) or {}).get("hazir_ses") or {})
-    liste = [{"id": "hazir", "ad": "Hazır ses (Chatterbox)", "tur": "hazir", "hiz": float(hz.get("hiz", 1.0)),
+    motor = (_json(AYAR, {}) or {}).get("motor", "chatterbox")
+    liste = [{"id": "hazir", "ad": "Hazır ses (Chatterbox)" if motor == "chatterbox" else "Hazır ses (tarife göre)", "tur": "hazir", "hiz": float(hz.get("hiz", 1.0)),
               "duraklama": float(hz.get("duraklama", 0.3)),
               "url": f"/tts-ses/_hazir?v={os.path.getmtime(HAZIR_ORNEK)}" if os.path.isfile(HAZIR_ORNEK) else None,
               "sure": ses_suresi(HAZIR_ORNEK) if os.path.isfile(HAZIR_ORNEK) else 0}]
@@ -263,10 +294,11 @@ def ses_listesi(ses_suresi):
                 continue
             b = _json(os.path.join(SESLER, sid, "bilgi.json"), {}) or {}
             digerleri.append({"id": sid, "ad": b.get("ad") or sid, "tur": b.get("tur", "yuklenen"), "oran": b.get("oran"),
+                              "tarif": b.get("tarif"),
                               "hiz": float(b.get("hiz", 1.0)), "duraklama": float(b.get("duraklama", 0.3)),
                               "url": f"/tts-ses/{sid}?v={os.path.getmtime(yol)}", "sure": ses_suresi(yol),
                               "zaman": os.path.getmtime(yol)})
-        sira = {"yuklenen": 0, "kopya": 1, "sablon": 2}
+        sira = {"yuklenen": 0, "tasarim": 1, "kopya": 2, "sablon": 3}
         liste += sorted(digerleri, key=lambda x: (sira.get(x["tur"], 3), x["ad"].lower()))
     return liste
 
@@ -464,7 +496,8 @@ def ses_sec(klasor, dil, ses_id, varsayilan=False):
 
 # ------------------------------------------------------------------ işçi (modeli GPU'da tutan arka plan süreci)
 class Isci:
-    def __init__(self):
+    def __init__(self, betik=ISCI_BETIK, ortam=ORTAM, ad="Seslendirme motoru"):
+        self.betik, self.ortam, self.ad = betik, ortam, ad
         self.p = None
         self.kilit = threading.Lock()
         self.son = time.time()
@@ -480,7 +513,7 @@ class Isci:
             return
         self.model = None
         self.whisper = False
-        self.p = subprocess.Popen([ortam_py(ORTAM), "-u", ISCI_BETIK], cwd=TTS, env=_env(), stdin=subprocess.PIPE,
+        self.p = subprocess.Popen([ortam_py(self.ortam), "-u", self.betik], cwd=TTS, env=_env(), stdin=subprocess.PIPE,
                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=GIZLI)
         threading.Thread(target=self._stderr, args=(self.p,), daemon=True).start()
         c = self._oku()
@@ -506,7 +539,7 @@ class Isci:
         while True:
             satir = self.p.stdout.readline()
             if not satir:
-                raise RuntimeError("Seslendirme motoru beklenmedik şekilde kapandı. Ayrıntı için Kayıtlar'a bak.")
+                raise RuntimeError(f"{self.ad} beklenmedik şekilde kapandı. Ayrıntı için Kayıtlar'a bak.")
             s = satir.decode("utf-8", "replace").strip()
             if s.startswith("@@"):
                 return json.loads(s[2:])
@@ -530,15 +563,22 @@ class Isci:
                 _sureci_oldur(p)
 
 
-ISCI = Isci()
+ISCI = Isci(ad="Chatterbox")
+VOX_ISCI = Isci(VOX_BETIK, VOX, "VoxCPM")
 
 
 def _bosta_bekci():
     while True:
         time.sleep(60)
-        if ISCI.acik() and not IS["calisiyor"] and time.time() - ISCI.son > BOSTA_KAPAT_SN:
-            with ISCI.kilit:
-                ISCI.durdur()
+        for isci in (ISCI, VOX_ISCI):
+            if isci.acik() and not IS["calisiyor"] and time.time() - isci.son > BOSTA_KAPAT_SN:
+                with isci.kilit:
+                    isci.durdur()
+
+
+def tum_iscileri_durdur():
+    for isci in (ISCI, VOX_ISCI):
+        isci.durdur()
 
 
 def arkaplan_baslat():
@@ -555,6 +595,18 @@ def durum(kontrol=0, ses_suresi=None, klasor=None, dil=None):
          "is": dict(IS, log=IS["log"][-200:]), "isci_acik": ISCI.acik(),
          "ayar": ayarlar(), "modeller": (s or {}).get("modeller") or [], "diller": (s or {}).get("diller") or [],
          "gpu": (s or {}).get("gpu")}
+    vs = vox_surum()
+    vson = vox_son_surum(zorla=kontrol == 2) if (kontrol or _VOX_SON["son"]) else None
+    d["vox"] = {"kurulu": bool(vs), "surum": vs, "son": vson, "eski_var": os.path.isfile(ortam_py(VOX_ESKI)),
+                "eski_surum": _json(VOX_SURUM_ESKI) if os.path.isfile(ortam_py(VOX_ESKI)) else None,
+                "guncelleme_var": bool(vs and vson and vson.get("surum") and vson["surum"] != vs.get("surum")),
+                "isci_acik": VOX_ISCI.acik()}
+    motor = d["ayar"]["motor"]
+    d["motor"] = motor
+    d["ahenk_duygular"] = AHENK_DUYGULAR
+    d["motor_diller"] = {"chatterbox": d["diller"], "voxcpm": VOX_DILLER, "ahenk": VOX_DILLER}
+    d["uretim_hazir"] = bool(s) if motor == "chatterbox" else bool(vs)
+    d["uretim_diller"] = d["motor_diller"][motor]
     if ses_suresi:
         d["sesler"] = ses_listesi(ses_suresi)
         d["hazir_ornek"] = os.path.isfile(HAZIR_ORNEK)
@@ -886,18 +938,25 @@ def _ceviri_isi(isler, kaynak, kaydet, dil_ad):
 
 # ------------------------------------------------------------------ ses üretimi
 def uret_baslat(klasor, dil, isler):
-    ses_id, _ = secili_ses(klasor, dil)
     """isler: [(hedef, metin, etiket)] — hedef '01', '02'... ya da 'tam'."""
-    if not kurulu():
-        raise ValueError("Chatterbox kurulu değil.")
-    diller = (surum() or {}).get("diller") or []
-    if diller and dil not in diller:
-        raise ValueError(f"Chatterbox '{dil}' dilini desteklemiyor.")
+    ses_id, _ = secili_ses(klasor, dil)
+    motor = ayarlar()["motor"]
+    if motor == "chatterbox":
+        if not kurulu():
+            raise ValueError("Chatterbox kurulu değil.")
+        diller = (surum() or {}).get("diller") or []
+        if diller and dil not in diller:
+            raise ValueError(f"Chatterbox '{dil}' dilini desteklemiyor.")
+    else:
+        if not vox_kurulu():
+            raise ValueError("VoxCPM kurulu değil. Ses ayarları → Motor bölümünden tek tıkla kur ya da Chatterbox'a dön.")
+        if dil not in VOX_DILLER:
+            raise ValueError(f"VoxCPM '{dil}' dilini desteklemiyor.")
     if not isler:
         raise ValueError("Üretilecek metin yok (sesi olmayan ve metni olan sahne bulunamadı).")
     _is_baslat("uretim")
     IS["toplam"] = len(isler)
-    threading.Thread(target=_uretim_isi, args=(klasor, dil, isler, ses_id), daemon=True).start()
+    threading.Thread(target=_uretim_isi, args=(klasor, dil, isler, ses_id, motor), daemon=True).start()
 
 
 def sablon_baslat():
@@ -940,23 +999,55 @@ def _sablon_isi():
         IS["calisiyor"] = False
 
 
-def _uretim_isi(klasor, dil, isler, ses_id):
+def _whisper_hazir():
+    """Otomatik kontrol için Chatterbox ortamındaki işçiyi (Whisper) açar; Chatterbox kurulu değilse False."""
+    if not kurulu():
+        return False
+    if not ISCI.acik():
+        ISCI.baslat()
+    return True
+
+
+def _uretim_isi(klasor, dil, isler, ses_id, motor="chatterbox"):
+    kilitler = []
     try:
         ayar = ayarlar()
-        ref = ses_ornegi(ses_id)
+        if motor == "ahenk" and dil != "tr":
+            _log(f"Ahenk yalnızca Türkçe; {dil.upper()} için VoxCPM2 kullanılıyor.")
+            motor = "voxcpm"
+        vox = motor != "chatterbox"
+        isci = VOX_ISCI if vox else ISCI
+        model_anahtar = motor if vox else ayar["model"]
+        ref = None if motor == "ahenk" else ses_ornegi(ses_id)
         sa = ses_ayari(ses_id)
-        with ISCI.kilit:
-            if not ISCI.acik():
-                IS["asama"] = "Seslendirme motoru başlatılıyor…"
-                ISCI.baslat()
-            _log(f"Ses: {next((x['ad'] for x in ses_listesi(lambda y: 0) if x['id'] == ses_id), ses_id)}")
+        for k_ in ((VOX_ISCI.kilit, ISCI.kilit) if vox else (ISCI.kilit,)):
+            k_.acquire(); kilitler.append(k_)
+        if True:
+            if vox and ISCI.acik() and ISCI.model:       # Chatterbox modeli GPU'yu boşuna doldurmasın
+                ISCI.durdur()
+            if not isci.acik():
+                IS["asama"] = f"{'VoxCPM' if vox else 'Seslendirme motoru'} başlatılıyor…"
+                isci.baslat()
+            kontrol_var = ayar.get("otomatik_kontrol", True)
+            if vox and kontrol_var and not kurulu():
+                _log("Whisper kontrolü için Chatterbox kurulu olmalı; kontrol atlanıyor.")
+                kontrol_var = False
+            if motor == "ahenk":
+                _log("Ses: Ahenk (kendi Türkçe kadın sesi"
+                     + (f", duygu: {dict(AHENK_DUYGULAR).get(ayar.get('ahenk_duygu'), '')}" if ayar.get("ahenk_duygu") else "") + ")")
+            else:
+                _log(f"Ses: {next((x['ad'] for x in ses_listesi(lambda y: 0) if x['id'] == ses_id), ses_id)}"
+                     + (f" · motor: VoxCPM2" if vox else ""))
+                if vox and not ref and not ayar.get("tarif"):
+                    _log("İpucu: hazır seste VoxCPM her sahnede farklı bir ses seçebilir. Ses ayarları → 'Ses tasarla' ile sabit bir ses oluştur.")
             k = os.path.join(klasor, "ses", dil)
             os.makedirs(k, exist_ok=True)
             for i, (hedef, metin, etiket) in enumerate(isler):
                 if _DUR["istek"]:
                     raise Durduruldu()
-                if ISCI.model != ayar["model"]:
-                    IS["asama"] = "Model yükleniyor… (ilk seferde ~3 GB iner, birkaç dakika sürebilir)"
+                if isci.model != model_anahtar:
+                    IS["asama"] = ("Model yükleniyor… (ilk seferde ~5 GB iner, birkaç dakika sürebilir)" if vox else
+                                   "Model yükleniyor… (ilk seferde ~3 GB iner, birkaç dakika sürebilir)")
                 else:
                     IS["asama"] = f"{etiket} seslendiriliyor ({i + 1}/{len(isler)})…"
                 hedef_yol = os.path.join(k, hedef + ".wav")
@@ -964,20 +1055,22 @@ def _uretim_isi(klasor, dil, isler, ses_id):
                 while True:
                     deneme += 1
                     gecici = os.path.join(k, f"_{hedef}_yeni{deneme}.wav")
-                    c = ISCI.istek({"is": "uret", "metin": metin, "dil": dil, "cikti": gecici, "ayar": ayar, "duraklama": sa["duraklama"],
-                                    "referans": ref, "referans_zaman": os.path.getmtime(ref) if ref else None})
+                    c = isci.istek({"is": "uret", "metin": metin, "dil": dil, "cikti": gecici, "ayar": ayar, "duraklama": sa["duraklama"],
+                                    "referans": ref, "referans_zaman": os.path.getmtime(ref) if ref else None,
+                                    "motor": motor, "tarif": ayar.get("tarif") if not ref else None})
                     if c.get("hata"):
                         raise RuntimeError(c["hata"])
-                    ISCI.model = ayar["model"]
+                    isci.model = model_anahtar
                     if abs(sa["hiz"] - 1) > 0.01:     # tonu bozmadan yavaşlat/hızlandır
                         yavas = gecici[:-4] + "_hiz.wav"
-                        _ffmpeg(["-i", gecici, "-filter:a", f"atempo={sa['hiz']:.3f}", "-ar", "24000", yavas])
+                        _ffmpeg(["-i", gecici, "-filter:a", f"atempo={sa['hiz']:.3f}", yavas])
                         os.replace(yavas, gecici)
                         c["sure"] = round(c["sure"] / sa["hiz"], 2)
                     sonuc = None
-                    if ayar.get("otomatik_kontrol", True):
+                    if kontrol_var:
                         try:
                             IS["asama"] = f"{etiket} Whisper ile kontrol ediliyor…" if ISCI.whisper else IS["asama"]
+                            _whisper_hazir()
                             sonuc = _whisper(gecici, dil, metin)
                         except Exception as e:  # noqa: BLE001
                             _log(f"Whisper kontrolü yapılamadı: {e}")
@@ -1010,9 +1103,223 @@ def _uretim_isi(klasor, dil, isler, ses_id):
                 _log(f"{'✓' if puan >= KONTROL_ESIK else '⚠'} {etiket}: {c['sure']:.1f} sn" + (f" · Whisper %{round(100 * puan)}" if sonuc else ""))
                 IS["biten"] = i + 1
                 IS["yuzde"] = round(100 * (i + 1) / len(isler))
-        IS["asama"] = f"Bitti ✓ {len(isler)} ses üretildi" + (" (işlemciyle)" if ISCI.bilgi.get("cihaz") == "cpu" else "")
+        IS["asama"] = f"Bitti ✓ {len(isler)} ses üretildi" + (" (işlemciyle)" if isci.bilgi.get("cihaz") == "cpu" else "")
     except Durduruldu:
         IS.update(hata=f"Durduruldu ({IS['biten']}/{IS['toplam']} hazır).", asama="Durduruldu")
+    except Exception as e:  # noqa: BLE001
+        IS.update(hata=str(e), asama="Hata")
+        _log(f"HATA: {e}")
+    finally:
+        for k_ in reversed(kilitler):
+            k_.release()
+        IS["calisiyor"] = False
+
+
+# ------------------------------------------------------------------ VoxCPM2 / Ahenk (ikinci seslendirme motoru)
+_VOX_SON = {"zaman": 0, "son": None}
+
+
+def vox_kurulu():
+    return os.path.isfile(ortam_py(VOX)) and os.path.isfile(VOX_SURUM)
+
+
+def vox_surum():
+    return _json(VOX_SURUM) if vox_kurulu() else None
+
+
+def vox_son_surum(zorla=False):
+    """PyPI'daki en son voxcpm sürümü."""
+    if not zorla and _VOX_SON["son"] and time.time() - _VOX_SON["zaman"] < 1800:
+        return _VOX_SON["son"]
+    try:
+        istek = urllib.request.Request("https://pypi.org/pypi/voxcpm/json", headers={"User-Agent": "animasyon-studyosu"})
+        with urllib.request.urlopen(istek, timeout=15) as r:
+            d = json.loads(r.read().decode("utf-8"))
+        v = d["info"]["version"]
+        dosyalar = d.get("releases", {}).get(v) or []
+        _VOX_SON["son"] = {"surum": v, "tarih": (dosyalar[0].get("upload_time_iso_8601") if dosyalar else "") or ""}
+        _VOX_SON["zaman"] = time.time()
+    except Exception as e:  # noqa: BLE001
+        if not _VOX_SON["son"]:
+            return {"hata": f"PyPI'a ulaşılamadı ({e})"}
+    return _VOX_SON["son"]
+
+
+def _vox_dogrula(k):
+    kod = ("import json,torch,importlib.metadata as md;import voxcpm;"
+           "print('@@'+json.dumps({'torch':torch.__version__,'cuda':torch.cuda.is_available(),"
+           "'mps':bool(getattr(torch.backends,'mps',None) and torch.backends.mps.is_available()),"
+           "'gpu':torch.cuda.get_device_name(0) if torch.cuda.is_available() else None,"
+           "'surum':md.version('voxcpm')}))")
+    p = subprocess.run([ortam_py(k), "-c", kod], cwd=TTS, env=_env(), capture_output=True, text=True,
+                       encoding="utf-8", errors="replace", timeout=600, creationflags=GIZLI)
+    for s in p.stdout.splitlines():
+        if s.startswith("@@"):
+            return json.loads(s[2:])
+    _log(p.stdout + p.stderr)
+    return None
+
+
+def vox_kur_baslat():
+    _is_baslat("vox_kurulum")
+    threading.Thread(target=_vox_kurulum_isi, daemon=True).start()
+
+
+def _uv():
+    uv = [sys.executable, "-m", "uv"]
+    if _calistir(uv + ["--version"]) != 0:
+        if _calistir([sys.executable, "-m", "pip", "install", "--upgrade", "uv"]) != 0:
+            raise RuntimeError("Kurulum aracı (uv) kurulamadı. İnternet bağlantını kontrol et.")
+    return uv
+
+
+def _vox_kurulum_isi():
+    guncelleme = vox_kurulu()
+    try:
+        os.makedirs(TTS, exist_ok=True)
+        IS.update(asama="Kurulum aracı (uv) hazırlanıyor…", yuzde=2)
+        uv = _uv()
+        IS.update(asama="VoxCPM'in en son sürümü bulunuyor…", yuzde=5)
+        son = vox_son_surum(zorla=True)
+        if "surum" not in son:
+            raise RuntimeError(son.get("hata", "Son sürüm bulunamadı"))
+        _log(f"VoxCPM {son['surum']}")
+        IS.update(asama="Ayrı Python 3.11 ortamı hazırlanıyor…", yuzde=8)
+        if not _sil(VOX_YENI):
+            raise RuntimeError("Yarım kalmış kurulum klasörü (tts/vox_new) silinemedi. Stüdyoyu kapatıp aç, tekrar dene.")
+        if _calistir(uv + ["venv", "--python", "3.11", VOX_YENI]) != 0:
+            raise RuntimeError("Python 3.11 ortamı oluşturulamadı.")
+        ov = os.path.join(TTS, "vox_override.txt")
+        with open(ov, "w", encoding="utf-8") as f:   # torchcodec gerekmiyor (ses librosa ile okunuyor), Windows'ta sorun çıkarıyor
+            f.write('torchcodec ; sys_platform == "never"\n')
+        paketler = [f"voxcpm=={son['surum']}"] + VOX_PAKETLER[1:]
+        bilgi = None
+        for i, secenek in enumerate(VOX_TORCH):
+            IS.update(asama=("Paketler indirilip kuruluyor" + (" (ilk kurulumda ~3 GB, 10-25 dk)" if not guncelleme else "")
+                             + f" · PyTorch {secenek}…"), yuzde=15 + i * 5)
+            arg = uv + ["pip", "install", "--python", ortam_py(VOX_YENI), "--override", ov, "--torch-backend", secenek] + paketler
+            if i:
+                arg += ["--reinstall-package", "torch", "--reinstall-package", "torchaudio"]
+            if _calistir(arg) != 0:
+                _log(f"! '{secenek}' ile kurulamadı, başka seçenek deneniyor.")
+                continue
+            IS.update(asama="Kurulum kontrol ediliyor (ekran kartı testi)…", yuzde=80)
+            bilgi = _vox_dogrula(VOX_YENI)
+            if bilgi and MAC:
+                bilgi["gpu"] = "Apple GPU (MPS)" if bilgi.get("mps") else "İşlemci (yavaş)"
+                break
+            if bilgi and bilgi.get("cuda"):
+                break
+            _log("! Ekran kartı (CUDA) görünmüyor, başka PyTorch derlemesi deneniyor.")
+            bilgi = None
+        if not bilgi:
+            raise RuntimeError("Kurulum tamamlanamadı. Ayrıntı için Kayıtlar'a bak."
+                               + (" Eski sürümün olduğu gibi duruyor." if guncelleme else ""))
+        IS.update(asama="Türkçe okunuş yardımcısı (trnorm) kuruluyor…", yuzde=88)
+        if _calistir(uv + ["pip", "install", "--python", ortam_py(VOX_YENI), "--no-deps", TRNORM]) != 0:
+            _log("! trnorm kurulamadı; sayılar ve saatler olduğu gibi okunacak (çeviri zaten yazıyla yazıyor).")
+
+        IS.update(asama="Yeni sürüm devreye alınıyor…", yuzde=95)
+        with VOX_ISCI.kilit:
+            VOX_ISCI.durdur()
+            time.sleep(1)
+            if os.path.isdir(VOX):
+                if not _sil(VOX_ESKI):
+                    raise RuntimeError("tts/vox_old silinemedi. Stüdyoyu kapatıp açınca tekrar dene.")
+                os.rename(VOX, VOX_ESKI)
+                if os.path.isfile(VOX_SURUM):
+                    shutil.copyfile(VOX_SURUM, VOX_SURUM_ESKI)
+            os.rename(VOX_YENI, VOX)
+        _json_yaz(VOX_SURUM, {"surum": bilgi.get("surum") or son["surum"], "tarih": son.get("tarih", ""),
+                              "torch": bilgi["torch"], "gpu": bilgi["gpu"], "kurulum": time.strftime("%Y-%m-%dT%H:%M:%S")})
+        IS.update(asama=f"VoxCPM {'güncellendi' if guncelleme else 'kuruldu'} ✓ (sürüm {son['surum']}). "
+                        "Model (~5 GB) ilk seslendirmede iner.", yuzde=100)
+    except Durduruldu:
+        IS.update(hata="Kurulum durduruldu. Mevcut sürüm (varsa) olduğu gibi duruyor.", asama="Durduruldu")
+        _sil(VOX_YENI)
+    except Exception as e:  # noqa: BLE001
+        IS.update(hata=str(e), asama="Hata")
+        _log(f"HATA: {e}")
+    finally:
+        IS["calisiyor"] = False
+
+
+def vox_geri_al():
+    if IS["calisiyor"]:
+        raise ValueError("Önce süren işin bitmesini bekle.")
+    if not os.path.isfile(ortam_py(VOX_ESKI)):
+        raise ValueError("Geri dönülecek önceki sürüm yok.")
+    with VOX_ISCI.kilit:
+        VOX_ISCI.durdur()
+        time.sleep(1)
+        gecici = os.path.join(TTS, "vox_tmp")
+        _sil(gecici)
+        os.rename(VOX, gecici)
+        os.rename(VOX_ESKI, VOX)
+        os.rename(gecici, VOX_ESKI)
+        a, b = _json(VOX_SURUM), _json(VOX_SURUM_ESKI)
+        if b:
+            _json_yaz(VOX_SURUM, b)
+        if a:
+            _json_yaz(VOX_SURUM_ESKI, a)
+    return vox_surum()
+
+
+# ------------------------------------------------------------------ ses tasarımı (VoxCPM2: tarif → kütüphanede sabit ses)
+TASARIM_METNI = {
+    "tr": "Merhaba, ben anlatıcınız. Bugün sizi kısa ama ilginç bir yolculuğa çıkarıyorum. Hazırsanız başlayalım.",
+    "en": "Hello, I'm your narrator. Today I'm taking you on a short but fascinating journey. If you're ready, let's begin.",
+    "pl": "Cześć, jestem waszym narratorem. Dzisiaj zabieram was w krótką, ale fascynującą podróż. Zaczynajmy.",
+}
+
+
+def tasarla_baslat(tarif, dil, ad):
+    tarif = " ".join(str(tarif or "").split()).strip("() ")[:300]
+    if not tarif:
+        raise ValueError("Sesi tarif et (örn: sıcak, sakin, orta yaşlı kadın anlatıcı, hafif gülümseyen).")
+    if not vox_kurulu():
+        raise ValueError("Ses tasarımı VoxCPM2 ile yapılır: önce VoxCPM'i kur.")
+    _is_baslat("tasarim")
+    IS.pop("yeni_ses", None)
+    IS["toplam"] = 1
+    threading.Thread(target=_tasarim_isi, args=(tarif, dil if dil in VOX_DILLER else "en", (ad or "").strip() or tarif[:40]),
+                     daemon=True).start()
+
+
+def _tasarim_isi(tarif, dil, ad):
+    try:
+        os.makedirs(SESLER, exist_ok=True)
+        with VOX_ISCI.kilit:
+            if ISCI.acik() and ISCI.model:
+                with ISCI.kilit:
+                    ISCI.durdur()
+            if not VOX_ISCI.acik():
+                IS["asama"] = "VoxCPM başlatılıyor…"
+                VOX_ISCI.baslat()
+            IS["asama"] = "Ses tasarlanıyor…" if VOX_ISCI.model == "voxcpm" else "Model yükleniyor… (ilk seferde ~5 GB iner)"
+            gecici = os.path.join(SESLER, "_tasarim.wav")
+            c = VOX_ISCI.istek({"is": "uret", "motor": "voxcpm", "metin": TASARIM_METNI.get(dil, TASARIM_METNI["en"]),
+                                "dil": dil, "cikti": gecici, "ayar": dict(ayarlar(), tohum=0), "duraklama": 0.35,
+                                "referans": None, "tarif": tarif})
+            if c.get("hata"):
+                raise RuntimeError(c["hata"])
+            VOX_ISCI.model = "voxcpm"
+        sid = _yeni_id(ad)
+        k = os.path.join(SESLER, sid)
+        os.makedirs(k)
+        try:
+            _ffmpeg(["-i", gecici, "-ac", "1", "-ar", "24000", "-af", "loudnorm=I=-18:TP=-2:LRA=11", "-ar", "24000",
+                     os.path.join(k, "ornek.wav")])
+        except ValueError:
+            shutil.rmtree(k, ignore_errors=True)
+            raise
+        finally:
+            _sil_dosya(gecici)
+        olcum = konusma_temposu(os.path.join(k, "ornek.wav"))
+        _json_yaz(os.path.join(k, "bilgi.json"), {"ad": ad[:60], "tur": "tasarim", "tarif": tarif, "dil": dil, "olcum": olcum,
+                                                  "hiz": 1.0, "duraklama": 0.3})
+        IS.update(biten=1, yuzde=100, asama=f"Ses tasarlandı ✓ \"{ad[:60]}\" kütüphanede. Dinle; beğenmezsen tarifi değiştirip tekrar dene.")
+        IS["yeni_ses"] = sid
     except Exception as e:  # noqa: BLE001
         IS.update(hata=str(e), asama="Hata")
         _log(f"HATA: {e}")

@@ -27,6 +27,9 @@ These are not part of the repository. The studio downloads them on first use.
 | Chatterbox TTS by Resemble AI | voice-over | MIT |
 | Whisper large-v3-turbo by OpenAI | checking voice-over, subtitle timing | MIT |
 | Qwen3-4B-Instruct by Alibaba Cloud | translation | Apache 2.0 |
+| VoxCPM2 by OpenBMB | voice-over, voice design | Apache 2.0 |
+| Ahenk Turkish LoRA by Özgür Güler (`ozgurguler/ahenk-tts-tr`) and trnorm | Turkish voice-over | CC BY 4.0: credit "Voice: Ahenk TTS (Özgür Güler)" in videos that use it |
+| ACE-Step 1.5 | background music | MIT |
 | PyTorch, Transformers and their dependencies | running the models above | see each package |
 
 Chatterbox can clone a voice from a short sample. Only use your own voice or

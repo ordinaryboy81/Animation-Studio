@@ -21,6 +21,14 @@ Her sahnede çok dilli yazılar, altyazı, seslendirme ve geçişler (siyah/beya
    Sonra terminali kapatıp yeniden aç.
 3. Bu klasörü bir yere çıkar. Gerekli Python paketlerini `Start.bat` ilk açılışta kendisi kurar.
 
+## Yenilikler 1.4: akıcı Türkçe ses, ses tasarlama ve müzik üretici
+
+- **Seslendirme motoru seçimi** (Seslendirme penceresi → **Motor**): **Chatterbox**, **VoxCPM2** ya da **Ahenk**. VoxCPM2 ve Ahenk birlikte tek tıkla kurulur (**VoxCPM'i kur**, ~12 GB, `tts/vox` klasöründe ayrı Python ortamı; Chatterbox'a dokunmaz). Güncelleme ve **Önceki sürüm** düğmeleri Chatterbox'takiyle aynı çalışır.
+  - **Ahenk**: VoxCPM2 üzerine eğitilmiş, doğal ve akıcı Türkçe kadın sesi. Ses ayarlarından duygu seçilir (sakin, neşeli, şaşkın, empatik, üzgün, kızgın). TR dışındaki diller kendiliğinden VoxCPM2 ile okunur. Lisansı CC BY 4.0: Ahenk'li videoların açıklamasına **"Ses: Ahenk TTS (Özgür Güler)"** yaz.
+  - **VoxCPM2**: 30 dil, 48 kHz. Kütüphanedeki sesleri kopyalar ya da sesi **tarifle tasarlar**: Ses ayarları → *Ses tarifi* kutusuna "sıcak, sakin, orta yaşlı kadın anlatıcı" gibi yaz, **Ses tasarla**'ya bas; ses kütüphaneye sabit bir ses olarak eklenir, her sahnede aynı kalır.
+  - Whisper kontrolü ve çeviri yeni motorlarla da çalışır (Chatterbox'ın ortamını kullanırlar, Chatterbox kurulu kalmalı).
+- **Müzik üretici** (Video Oluştur → Arka müzik → **Müzik üret…**): ACE-Step 1.5 bilgisayarında telifsiz arka müzik üretir (MIT lisanslı, ticari kullanıma uygun). İlk seferde **Müzik üreticiyi kur** (~10 GB, `music_engine/` klasörü). Hazır tariflerden birine bas ya da kendin yaz (İngilizce en iyisi), süreyi ve kaç tane istediğini seç. Üretilen dosyalar projenin `muzik/` klasörüne yazılır; ▶ ile dinle, **Bunu kullan** ile arka müzik yap.
+
 ## Yenilikler 1.2: 3D, piksel art ve otomatik güncelleme
 
 - **Üç tarz**: stüdyoda **Yeni proje** derken tarzı seçersin: **Vektör** (2D, `tur: vektor`), **3D** (`tur: uc`, tarayıcıda Three.js ile yumuşak ışıklı "kil" görünümlü sahneler) ya da **Piksel art** (`tur: piksel`, 180x320 gerçek piksel tuvali, kısıtlı palet, piksel fontlar, yürüyen karakterler). Tarz `video.yaml` içindeki `stil:` alanında durur, Claude yeni sahneleri o tarzda yazar.

@@ -1,5 +1,23 @@
 [
   {
+    "surum": "1.4.0",
+    "tarih": "2026-11-28",
+    "tr": [
+      "Yeni seslendirme motorları: VoxCPM2 (30 dil, 48 kHz) ve Ahenk (akıcı, doğal Türkçe). Seslendirme → Motor'dan seçilir, tek tıkla kurulur, güncellenir ve geri alınır.",
+      "Ses tasarlama: sesi yazıyla tarif et (örn. 'sıcak, sakin, orta yaşlı kadın anlatıcı'), stüdyo onu kütüphaneye sabit bir ses olarak ekler.",
+      "Ahenk'e duygu seçimi: sakin, neşeli, şaşkın, empatik, üzgün, kızgın.",
+      "Müzik üretici: ACE-Step 1.5 ile bilgisayarında telifsiz arka müzik (Video Oluştur → Arka müzik → Müzik üret…). Hazır tarifler, süre ve adet seçimi.",
+      "Whisper kontrolü ve çeviri yeni motorlarla da çalışır."
+    ],
+    "en": [
+      "New voice engines: VoxCPM2 (30 languages, 48 kHz) and Ahenk (fluent, natural Turkish). Pick one under Narration → Engine; install, update and roll back in one click.",
+      "Voice design: describe a voice in words (e.g. 'warm, calm, middle-aged female narrator') and the studio adds it to the library as a fixed voice.",
+      "Emotion choice for Ahenk: calm, cheerful, surprised, empathetic, sad, angry.",
+      "Music generator: royalty-free background music made on your computer with ACE-Step 1.5 (Make video → Background music → Make music…). Presets, length and count.",
+      "Whisper checks and translation also work with the new engines."
+    ]
+  },
+  {
     "surum": "1.3.0",
     "tarih": "2026-11-11",
     "tr": [

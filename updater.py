@@ -12,7 +12,7 @@ DAL = os.environ.get("ANIMASYON_DAL", "main")
 TEST = os.environ.get("ANIMASYON_GUNCELLEME_URL")
 HAM = TEST or f"https://raw.githubusercontent.com/{DEPO}/{DAL}/"
 ZIP = (TEST + "kaynak.zip") if TEST else f"https://codeload.github.com/{DEPO}/zip/refs/heads/{DAL}"
-DOKUNMA = {"projects", "projeler", "docs", "packaging", "paket", ".github", ".gitignore", "tts", ".ortam", ".python", ".uv_cache", ".bin", "bin"}
+DOKUNMA = {"projects", "projeler", "docs", "packaging", "paket", ".github", ".gitignore", "tts", "music_engine", ".ortam", ".python", ".uv_cache", ".bin", "bin"}
 
 IS = {"calisiyor": False, "asama": "", "hata": None, "bitti": False}
 _ONBELLEK = {"zaman": 0, "veri": None}
