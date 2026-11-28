@@ -179,8 +179,8 @@ def bellek_bosalt():
         torch.mps.empty_cache()
 
 
-def cevir(d):
-    """Tek bir metni çevirir. Bellek yetsin diye çeviri sırasında seslendirme ve Whisper modelleri boşaltılır."""
+def _dil_modeli(d):
+    """Qwen'i yükler (bir kez). Bellek yetsin diye seslendirme ve Whisper modelleri boşaltılır."""
     global CEV, MODEL, MODEL_AD, ASR, SON_REF
     if CEV is None:
         MODEL, MODEL_AD, ASR, SON_REF = None, None, None, ("-",)
@@ -191,7 +191,25 @@ def cevir(d):
         tok = AutoTokenizer.from_pretrained(ad)
         m = AutoModelForCausalLM.from_pretrained(ad, dtype=tip).to(CIHAZ).eval()
         CEV = (tok, m)
-    tok, m = CEV
+    return CEV
+
+
+def sohbet(d):
+    """Serbest istek: senaryo taslağı gibi işler için (stüdyonun "Konudan video" aracı)."""
+    tok, m = _dil_modeli(d)
+    mesajlar = [{"role": "system", "content": d["sistem"]}, {"role": "user", "content": d["mesaj"]}]
+    girdi = tok.apply_chat_template(mesajlar, add_generation_prompt=True, return_tensors="pt", return_dict=True).to(CIHAZ)
+    n = girdi["input_ids"].shape[-1]
+    sicaklik = float(d.get("sicaklik", 0.7))
+    with torch.inference_mode():
+        cikti = m.generate(**girdi, max_new_tokens=int(d.get("en_cok", 2200)), do_sample=sicaklik > 0,
+                           temperature=max(0.05, sicaklik), top_p=0.9, repetition_penalty=1.05)
+    return {"tamam": True, "metin": tok.decode(cikti[0][n:], skip_special_tokens=True).strip()}
+
+
+def cevir(d):
+    """Tek bir metni çevirir."""
+    tok, m = _dil_modeli(d)
     kaynak, hedef = d["kaynak_ad"], d["hedef_ad"]
     if d.get("tur") == "ekran":
         gorev = (f"Translate this short on-screen caption from an animated educational video from {kaynak} to {hedef}. "
@@ -234,6 +252,8 @@ for satir in sys.stdin:
             gonder(yazi(istek))
         elif istek.get("is") == "cevir":
             gonder(cevir(istek))
+        elif istek.get("is") == "sohbet":
+            gonder(sohbet(istek))
         elif istek.get("is") == "cevir_bitti":
             gonder(cevir_bitti())
         else:

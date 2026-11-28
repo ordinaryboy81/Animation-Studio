@@ -10,6 +10,7 @@ import yaml
 
 import voice as tts
 import music as muzik
+import writer
 import translation as ceviri
 import updater as guncelleme
 
@@ -596,6 +597,31 @@ def tts_post(komut, v):
     raise ValueError("Bilinmeyen komut")
 
 
+def senaryo_post(komut, v):
+    """Konudan video: taslak yazdırma ve taslaktan proje kurma."""
+    if komut == "yaz":
+        tts.senaryo_baslat(v.get("konu"), v.get("sure", 45), v.get("dil", "tr"), v.get("cagri", ""), v.get("notlar", ""))
+        return {"tamam": True}
+    if komut == "bos":
+        return {"taslak": writer.bos_taslak(v.get("konu", ""), v.get("sure", 45), v.get("dil", "tr"), v.get("cagri", ""))}
+    if komut == "olustur":
+        ad = str(v.get("ad", "")).strip().lower().replace(" ", "-")
+        if not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,60}", ad):
+            raise ValueError("Proje adında yalnızca küçük harf, rakam ve tire olsun (örn: bal-neden-bozulmaz).")
+        hedef = proje_klasoru(ad)
+        if os.path.exists(hedef):
+            raise ValueError("Bu isimde bir proje zaten var. Başka bir ad yaz.")
+        taslak = v.get("taslak") or {}
+        try:
+            n = writer.proje_yaz(hedef, ad, taslak, v.get("dil", "tr"), v.get("tema", "gece"), v.get("konu", ""))
+        except Exception:
+            shutil.rmtree(hedef, ignore_errors=True)
+            raise
+        ozel = sum(1 for x in taslak.get("sahneler") or [] if str(x.get("ozel") or "").strip())
+        return {"ad": ad, "sahne": n, "ozel": ozel}
+    raise ValueError("Bilinmeyen komut")
+
+
 def muzik_post(komut, v):
     """Müzik üretici (ACE-Step 1.5) ile ilgili POST istekleri."""
     if komut == "kur":
@@ -695,6 +721,8 @@ class Isleyici(BaseHTTPRequestHandler):
                                                  proje_klasoru(q["ad"]) if q.get("ad") else None, q.get("dil")))
             if u.path == "/api/tts/yenilikler":
                 return self.gonder(200, {"liste": tts.yenilikler()})
+            if u.path == "/api/senaryo/bilgi":   # konudan video: şablonlar, temalar, ikonlar
+                return self.gonder(200, writer.bilgi())
             if u.path == "/api/muzik/durum":   # müzik üretici durumu (kontrol=1/2: güncellemeye bak)
                 return self.gonder(200, muzik.durum(int(q.get("kontrol", 0))))
             if u.path.startswith("/tts-ses/"):     # ses kütüphanesindeki örnekler (dinlemek için)
@@ -738,6 +766,8 @@ class Isleyici(BaseHTTPRequestHandler):
                 return self.gonder(200, tts_post(u.path[9:], v))
             if u.path.startswith("/api/muzik/"):
                 return self.gonder(200, muzik_post(u.path[11:], v))
+            if u.path.startswith("/api/senaryo/"):
+                return self.gonder(200, senaryo_post(u.path[13:], v))
             if u.path == "/api/sigdir":     # sahne başına: sesi sahneye nasıl sığdıralım
                 from engine import fit as sigdir
                 if not re.fullmatch(r"\w+", v["dil"]) or not re.fullmatch(r"\d{2}", v["hedef"]) or v["mod"] not in sigdir.MODLAR:
@@ -891,6 +921,22 @@ input[type=range]{width:100%;accent-color:var(--gold)}
 .cikti{padding:9px 14px;display:flex;align-items:center;gap:10px;border-top:1px solid var(--line)}
 .cikti .ad{font-weight:500;font-size:13px;word-break:break-all}.cikti .bil{font-size:12px;color:var(--muted)}
 .ipucu{font-size:12.5px;color:var(--muted)}
+.kv{width:min(980px,94vw);max-height:84vh;overflow:auto;display:flex;flex-direction:column;gap:14px;padding-right:6px}
+.kv h3{margin:0;font-size:16px}.kv .giris{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.kv .adim{background:var(--p2);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;font-size:12.5px;color:var(--muted);line-height:1.45}
+.kv .adim b{display:block;color:var(--text);font-size:13px;margin-bottom:3px}.kv .adim i{font-style:normal;color:var(--gold);font-weight:600;margin-right:6px}
+.kv .form{display:grid;grid-template-columns:1fr 1fr;gap:12px}.kv .form .genis{grid-column:1/-1}
+.kv label.f{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--muted)}
+.kv input,.kv select{font-size:13.5px}.kv input[type=number]{background:var(--p2);color:var(--text);border:1px solid var(--line);border-radius:var(--r);padding:5px 6px}
+#perde .kv textarea{width:100%;height:auto;min-height:56px;font:13.5px/1.45 "Plex","Segoe UI",system-ui,sans-serif;white-space:pre-wrap;resize:vertical;padding:7px 9px}
+.kv .temalar{display:flex;gap:8px;flex-wrap:wrap}.kv .tema{display:flex;align-items:center;gap:7px;padding:5px 10px;border:1px solid var(--line);border-radius:var(--r);cursor:pointer;background:var(--p2);font-size:12.5px}
+.kv .tema:has(input:checked){border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}.kv .tema input{display:none}
+.kv .tema span.r{display:inline-flex}.kv .tema span.r i{width:12px;height:18px;display:inline-block}
+.kv .kart{background:var(--p2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.kv .kart.oz{border-color:#7a6bd6}.kv .kbas{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.kv .kbas .no{font-weight:600;color:var(--gold);min-width:18px}
+.kv .alanlar{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.kv .sayac{font-size:12px;color:var(--muted)}.kv .sayac.fazla{color:#e9bd6f}
+.kv .alt{position:sticky;bottom:-1px;background:var(--p1);padding:10px 0 2px;border-top:1px solid var(--line);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #perde{position:fixed;inset:0;background:#000000b3;display:none;align-items:center;justify-content:center;z-index:10;padding:28px}
 #perde .kutu{background:var(--p1);border:1px solid var(--line);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:10px;max-height:100%;box-shadow:0 24px 80px #000a}
 #perde textarea{width:min(900px,90vw);height:70vh;background:#111213;color:#dddbd5;border:1px solid var(--line);border-radius:var(--r);padding:12px;font:13px/1.5 Consolas,"Cascadia Mono",monospace;resize:none;white-space:pre}
@@ -943,6 +989,7 @@ input[type=range]{width:100%;accent-color:var(--gold)}
  <div class="logo"><i></i>Animasyon Stüdyosu</div>
  <select id="proje" title="Proje"></select>
  <button class="btn duz" onclick="yeniProje()">Yeni proje</button>
+ <button class="btn duz" onclick="konudanVideo()" title="Konuyu yaz: bilgisayarındaki dil modeli storyboard'u ve metinleri yazar, sahneler hazır şablonlardan kurulur">Konudan video</button>
  <span class="bosluk"></span>
  <button class="btn" onclick="storyboardAc()" title="Video çizmeden her sahnenin ana karelerini numaralı olarak gör">Storyboard</button>
  <button class="btn" onclick="seslendirme()">Seslendirme<span id="ttsRozet" title="Chatterbox için güncelleme var">güncelleme</span></button>
@@ -1001,6 +1048,16 @@ const $=s=>document.querySelector(s);
 // Arayüz Türkçe yazılır; İngilizce seçiliyken ekrandaki yazılar aşağıdaki sözlükle çevrilir.
 let DIL=localStorage.getItem('dil')||((navigator.language||'tr').toLowerCase().startsWith('tr')?'tr':'en');
 const EN={
+"Konudan video":"Video from a topic","Konuyu yaz, gerisini stüdyo hazırlasın":"Write the topic, the studio prepares the rest","Konuyu yaz":"Write the topic","Taslağı düzelt":"Fix the draft","Projeyi oluştur":"Create project",
+"Bir cümle yeter. Süreyi, dili ve videonun sonundaki çağrıyı seç.":"One sentence is enough. Pick the length, the language and the call to action at the end.",
+"Bilgisayarındaki dil modeli storyboard'u ve seslendirme metnini yazar (1-3 dk, internetsiz). Her sahne hazır bir şablondur: yazıyı, şablonu, süreyi değiştirebilirsin.":"The language model on your computer writes the storyboard and the voice-over (1–3 min, offline). Every scene is a ready-made template: you can change its text, template and length.",
+"Sahneler kanalının renkleriyle kurulur, geçişler ve ses efektleri hazır gelir. Sonra ▶ ile önizle, Seslendirme'den sesleri üret.":"Scenes are built in your channel's colours, with transitions and sound effects ready. Then preview with ▶ and generate the voices under Voice-over.",
+"Videonun konusu":"Topic of the video","Süre":"Length","Dil (seslendirme ve ekran yazıları)":"Language (voice-over and on-screen text)","Sondaki çağrı":"Call to action at the end","Notlar (isteğe bağlı)":"Notes (optional)","Renk teması":"Colour theme",
+"Taslak çıkar":"Write draft","Taslağı yeniden çıkar":"Write a new draft","Boş taslakla başla":"Start from an empty draft","Taslak":"Draft","+ Sahne ekle":"+ Add scene","Proje adı":"Project name","küçük harf, rakam ve tire":"lowercase letters, numbers and dashes","Seslendirme":"Voice-over",
+"Rakamları ve bilgileri kontrol et: küçük dil modelleri bazen yanlış yazabilir.":"Check the numbers and facts: small language models sometimes get them wrong.",
+"Bu sahneyi Claude'a özel çizdir":"Have Claude draw this scene","Şablonun yetmediği, özel bir animasyon isteyen sahneler için. Sahne şimdilik şablonla yer tutar; Claude'a \"özel sahneleri yaz\" demen yeter.":"For scenes that need a custom animation no template can show. The scene holds its place with a template for now; just ask Claude to \"write the custom scenes\".",
+"Taslağı yazan dil modeli Chatterbox'ın ortamında çalışır: önce Seslendirme → Chatterbox'u kur. O zamana kadar boş taslakla başlayabilirsin.":"The language model that writes drafts runs in Chatterbox's environment: install Chatterbox under Voice-over first. Until then you can start from an empty draft.",
+"Önizle":"Preview","Seslendir":"Voice","Seslendirmeyi aç":"Open voice-over","Küçük etiket":"Small label","Başlık":"Title","İkon":"Icon","Üstteki yazı":"Text above","Sayı":"Number","Alttaki yazı":"Text below","Soru":"Question","Açıklama":"Explanation","Sol kart":"Left card","Sağ kart":"Right card","Ortadaki işaret":"Sign in the middle","Maddeler":"Points","Yüzde (0-100)":"Percent (0–100)","Değerler":"Values","Sol etiket":"Left label","Sağ etiket":"Right label","Alıntı":"Quote","Kimin sözü":"Who said it","Çağrı":"Call to action","Kaynaklar":"Sources",
 "Motor:":"Engine:","Müzik üret…":"Make music…","Müzik üret":"Make music","Müzik üreticiyi kur":"Install music generator","VoxCPM'i kur":"Install VoxCPM","Ses tasarla":"Design a voice",
 "Ses tarifi":"Voice description","Ahenk duygusu":"Ahenk emotion","Metne bağlılık":"Text adherence","Kalite adımı":"Quality steps","Bunu kullan":"Use this","Sözlü":"With lyrics","Kaç tane":"How many","Müzik":"Music",
 "Doğal":"Natural","Sakin":"Calm","Neşeli":"Cheerful","Şaşkın":"Surprised","Empatik":"Empathetic","Üzgün":"Sad","Kızgın":"Angry","Merak":"Curious","Uzay":"Space","Sıcak / duygusal":"Warm / emotional","Gerilim":"Suspense",
@@ -1577,6 +1634,117 @@ async function muzikGeri(){ if(!confirm('Müzik üreticinin bir önceki sürüm�
 async function muzikUret(){ if(projeYok())return; const tarif=$('#mzTarif').value.trim(); if(!tarif)return bildir('Nasıl bir müzik istediğini yaz ya da hazır tariflerden birine bas.',1);
  localStorage.setItem('mzTarif',tarif); const soz=$('#mzSoz').checked?$('#mzSozler').value.trim():'';
  const o=await api('/api/muzik/uret',{ad:AD,tarif,sure:+$('#mzSure').value,adet:+$('#mzAdet').value,sozler:soz,dil:(P&&P.diller&&P.diller[0])||'en'}); if(o.hata)return bildir(o.hata,1); muzikIzle()}
+// --- Konudan video: bilgisayardaki dil modeli storyboard'u yazar, sahneler hazır şablonlardan kurulur
+let KV={bilgi:null,taslak:null,ad:'',form:{konu:'',sure:45,dil:'',cagri:'',notlar:'',tema:'gece'}};
+const KV_DILLER=[['tr','Türkçe'],['en','English'],['pl','Polski'],['de','Deutsch'],['es','Español'],['fr','Français'],['pt','Português']];
+const kvSlug=s=>String(s||'').toLowerCase().replace(/[çğıöşü]/g,c=>({'ç':'c','ğ':'g','ı':'i','ö':'o','ş':'s','ü':'u'}[c])).replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40).replace(/-+$/,'');
+async function konudanVideo(){ durdurOyna(); ANL_ACIK=false;
+ if(!KV.bilgi) KV.bilgi=await api('/api/senaryo/bilgi');
+ if(!KV.form.dil) KV.form.dil=DIL==='en'?'en':'tr';
+ $('#perde').style.display='flex'; kvCiz();
+ TTS_D=await api(ttsQ()); kvCiz(); if(TTS_D.is.calisiyor&&TTS_D.is.tur==='senaryo')kvIzle() }
+function kvSecenek(liste,deger){ return liste.map(([k,a])=>`<option value="${kac(k)}" ${String(k)===String(deger)?'selected':''}>${kac(a)}</option>`).join('') }
+function kvCiz(){ const B=KV.bilgi, f=KV.form, d=TTS_D, is=d&&d.is, mesgul=!!(is&&is.calisiyor), modelVar=!!(d&&d.kurulu);
+ const sb=B?B.sablonlar:{};
+ let h=`<div class="kv"><div style="display:flex;align-items:center;gap:10px"><h3>Konudan video</h3><span class="ipucu">Konuyu yaz, gerisini stüdyo hazırlasın</span><span class="bosluk"></span><button class="btn" onclick="perdeKapat()">Kapat</button></div>
+ <div class="giris">
+  <div class="adim"><b><i>1</i>Konuyu yaz</b>Bir cümle yeter. Süreyi, dili ve videonun sonundaki çağrıyı seç.</div>
+  <div class="adim"><b><i>2</i>Taslağı düzelt</b>Bilgisayarındaki dil modeli storyboard'u ve seslendirme metnini yazar (1-3 dk, internetsiz). Her sahne hazır bir şablondur: yazıyı, şablonu, süreyi değiştirebilirsin.</div>
+  <div class="adim"><b><i>3</i>Projeyi oluştur</b>Sahneler kanalının renkleriyle kurulur, geçişler ve ses efektleri hazır gelir. Sonra ▶ ile önizle, Seslendirme'den sesleri üret.</div></div>
+ <div class="form">
+  <label class="f genis">Videonun konusu<input id="kvKonu" value="${kac(f.konu)}" placeholder="örn: Bal neden hiç bozulmaz?" oninput="KV.form.konu=this.value" onkeydown="if(event.key==='Enter')kvTaslak()" ${mesgul?'disabled':''}></label>
+  <label class="f">Süre<select onchange="KV.form.sure=+this.value">${kvSecenek([[30,'30 sn'],[45,'45 sn'],[60,'1 dk'],[90,'1,5 dk']],f.sure)}</select></label>
+  <label class="f">Dil (seslendirme ve ekran yazıları)<select onchange="KV.form.dil=this.value">${kvSecenek(KV_DILLER,f.dil)}</select></label>
+  <label class="f genis">Sondaki çağrı<input value="${kac(f.cagri)}" placeholder="örn: Her gün bir merak için takip et" oninput="KV.form.cagri=this.value"></label>
+  <label class="f genis">Notlar (isteğe bağlı)<textarea rows="2" placeholder="Mutlaka geçmesini istediğin bilgiler, kaynak, ton (örn: esprili, çocuklar için)" oninput="KV.form.notlar=this.value">${kac(f.notlar)}</textarea></label>
+  <div class="f genis"><span class="ipucu">Renk teması</span><div class="temalar">${B?Object.entries(B.temalar).map(([k,t])=>`<label class="tema"><input type="radio" name="kvTema" value="${k}" ${k===f.tema?'checked':''} onchange="KV.form.tema=this.value"><span class="r">${t.arkalar.slice(0,4).map(a=>`<i style="background:${a[1]}"></i>`).join('')}<i style="background:${t.vurgu}"></i></span>${kac(t.ad[DIL]||t.ad.tr)}</label>`).join(''):''}</div></div>
+ </div>
+ <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+  ${modelVar?`<button class="btn ana" onclick="kvTaslak()" ${mesgul?'disabled':''}>${KV.taslak?'Taslağı yeniden çıkar':'Taslak çıkar'}</button>`:''}
+  <button class="btn" onclick="kvBos()" ${mesgul?'disabled':''} title="Dil modelini kullanmadan, beş sahnelik boş bir taslakla başla; metinleri kendin yaz">Boş taslakla başla</button>
+  ${modelVar?'':`<span class="uyari">Taslağı yazan dil modeli Chatterbox'ın ortamında çalışır: önce Seslendirme → Chatterbox'u kur. O zamana kadar boş taslakla başlayabilirsin.</span>`}</div>
+ <div id="kvDurum">${kvDurumHtml()}</div>`;
+ if(KV.taslak&&!mesgul){ const S=KV.taslak.sahneler;
+  h+=`<div style="display:flex;align-items:baseline;gap:10px"><b style="font-size:14px">Taslak</b><span class="ipucu" id="kvToplam">${kvToplam()}</span><span class="bosluk"></span>
+   <span class="ipucu">Rakamları ve bilgileri kontrol et: küçük dil modelleri bazen yanlış yazabilir.</span></div>`;
+  h+=S.map((s,i)=>kvKart(s,i,sb)).join('');
+  h+=`<div><button class="btn" onclick="kvEkle()">+ Sahne ekle</button></div>
+   <div class="alt"><label class="f" style="flex-direction:row;align-items:center;gap:8px">Proje adı<input id="kvAd" value="${kac(KV.ad)}" oninput="KV.ad=this.value" style="width:230px" spellcheck="false"></label>
+    <span class="ipucu">küçük harf, rakam ve tire</span><span class="bosluk"></span><button class="btn ana" onclick="kvOlustur()">Projeyi oluştur</button></div>`;
+ }
+ h+='</div>'; $('#perdeIc').innerHTML=h }
+function kvDurumHtml(){ const d=TTS_D; if(!d)return ''; const is=d.is;
+ if(is.calisiyor&&is.tur==='senaryo') return `<div class="ttsBar"><div class="ttsSatir"><b>Taslak</b><span>${kac(is.asama)}</span><span class="bosluk"></span>
+  <button class="btn kucuk kirmizi" onclick="ttsDurdur()">■ Durdur</button><button class="btn kucuk" onclick="TTS_LOG=!TTS_LOG;$('#kvDurum').innerHTML=kvDurumHtml()">Kayıtlar</button></div>
+  <div class="ttsIler"><div style="width:${Math.max(3,is.yuzde)}%"></div></div>${TTS_LOG?`<div class="kayitK">${kac(is.log.join('\n'))}</div>`:''}</div>`;
+ if(is.calisiyor) return `<div class="uyari">Seslendirme motoru şu an başka bir iş yapıyor (${kac(is.asama)}). Bitince taslak çıkarabilirsin.</div>`;
+ if(is.tur==='senaryo'&&is.hata) return `<div class="uyari">${kac(is.hata)}</div>`;
+ return '' }
+function kvToplam(){ const S=KV.taslak.sahneler, t=S.reduce((a,s)=>a+(+s.sure||0),0); return `${S.length} sahne · toplam ${Math.round(t)} sn` }
+function kvKelime(m){ return (String(m||'').trim().match(/\S+/g)||[]).length }
+function kvSayac(s){ const k=kvKelime(s.anlatim), o=Math.round((+s.sure||0)*2); return {k,o,fazla:k>o*1.15+1} }
+function kvKart(s,i,sb){ const t=sb[s.sablon]||{alanlar:[],aciklama:{}}, S=KV.taslak.sahneler, c=kvSayac(s), oz=!!s.ozel||s._oz;
+ const ik=KV.bilgi.ikonlar.map(x=>[x,x]);
+ const alan=a=>{ const v=s.alanlar[a.anahtar], y=`${i}|${a.anahtar}`, et=`<span class="ipucu">${kac(a.etiket)}</span>`;
+  if(a.tur==='ikon') return `<label class="f">${et}<select data-y="${y}" onchange="kvSet(this)">${kvSecenek(ik,v)}</select></label>`;
+  if(a.tur==='liste') return `<label class="f" style="grid-column:1/-1">${et}<textarea rows="3" data-y="${y}" data-t="liste" oninput="kvSet(this)" placeholder="Her satıra bir madde">${kac((v||[]).join('\n'))}</textarea></label>`;
+  if(a.tur==='sayilar') return `<label class="f">${et}<input data-y="${y}" data-t="sayilar" value="${kac((v||[]).join(', '))}" oninput="kvSet(this)" placeholder="örn: 3, 5, 4, 9"></label>`;
+  if(a.tur==='taraf'){ const x=v||{}; return `<div class="f" style="gap:4px">${et}<div style="display:flex;gap:6px"><select data-y="${y}|ikon" onchange="kvSet(this)" style="width:96px">${kvSecenek(ik,x.ikon)}</select>
+   <input data-y="${y}|ad" value="${kac(x.ad||'')}" oninput="kvSet(this)" placeholder="Ad" style="flex:1;min-width:0"><input data-y="${y}|deger" value="${kac(x.deger||'')}" oninput="kvSet(this)" placeholder="Değer" style="width:90px"></div></div>` }
+  return `<label class="f">${et}<input data-y="${y}" value="${kac(v??'')}" oninput="kvSet(this)"></label>` };
+ return `<div class="kart${oz?' oz':''}"><div class="kbas"><span class="no">${i+1}</span>
+   <select onchange="kvSablon(${i},this.value)" title="Sahnenin şablonu">${kvSecenek(Object.entries(sb).map(([k,x])=>[k,x.ad[DIL]||x.ad.tr]),s.sablon)}</select>
+   <label class="ipucu" style="display:flex;align-items:center;gap:5px">Süre<input type="number" min="3" max="12" step="0.5" value="${s.sure}" style="width:64px" oninput="KV.taslak.sahneler[${i}].sure=+this.value;$('#kvToplam').textContent=kvToplam();kvSayacYaz(${i})"> sn</label>
+   <span class="ipucu" style="flex:1;min-width:200px">${kac((t.aciklama||{})[DIL]||(t.aciklama||{}).tr||'')}</span>
+   <button class="btn kucuk" onclick="kvTasi(${i},-1)" ${i?'':'disabled'} title="Yukarı taşı">↑</button><button class="btn kucuk" onclick="kvTasi(${i},1)" ${i<S.length-1?'':'disabled'} title="Aşağı taşı">↓</button>
+   <button class="btn kucuk kirmizi" onclick="kvSil(${i})" title="Sahneyi sil">✕</button></div>
+  <div class="alanlar">${t.alanlar.map(alan).join('')}</div>
+  <label class="f"><span style="display:flex;gap:8px"><span class="ipucu">Seslendirme</span><span class="bosluk"></span><span class="sayac${c.fazla?' fazla':''}" id="kvc${i}">${c.k} kelime · bu süreye ~${c.o} kelime sığar</span></span>
+   <textarea rows="2" data-y="${i}|anlatim" oninput="kvSet(this)" placeholder="Anlatıcının bu sahnede söyleyeceği cümle">${kac(s.anlatim||'')}</textarea></label>
+  <label class="onay" style="margin:0"><input type="checkbox" ${oz?'checked':''} onchange="KV.taslak.sahneler[${i}]._oz=this.checked;if(!this.checked)KV.taslak.sahneler[${i}].ozel='';kvCiz()">
+   <span><b>Bu sahneyi Claude'a özel çizdir</b>Şablonun yetmediği, özel bir animasyon isteyen sahneler için. Sahne şimdilik şablonla yer tutar; Claude'a "özel sahneleri yaz" demen yeter.</span></label>
+  ${oz?`<input data-y="${i}|ozel" value="${kac(s.ozel||'')}" oninput="kvSet(this)" placeholder="Nasıl bir animasyon? örn: Arı kanatlarıyla balın üstünü yelpazeleyip suyunu buharlaştırıyor">`:''}
+ </div>` }
+function kvSet(el){ const [i,...yol]=el.dataset.y.split('|'), s=KV.taslak.sahneler[+i]; let v=el.value;
+ if(el.dataset.t==='liste') v=v.split('\n').map(x=>x.trim()).filter(Boolean);
+ if(el.dataset.t==='sayilar') v=(v.match(/-?\d+(?:[.,]\d+)?/g)||[]).map(x=>+x.replace(',','.'));
+ if(yol[0]==='anlatim'||yol[0]==='ozel'){ s[yol[0]]=v; if(yol[0]==='anlatim')kvSayacYaz(+i); return }
+ if(yol.length===1) s.alanlar[yol[0]]=v; else { s.alanlar[yol[0]]=s.alanlar[yol[0]]||{}; s.alanlar[yol[0]][yol[1]]=v } }
+function kvSayacYaz(i){ const c=kvSayac(KV.taslak.sahneler[i]), e=$('#kvc'+i); if(!e)return; e.textContent=`${c.k} kelime · bu süreye ~${c.o} kelime sığar`; e.className='sayac'+(c.fazla?' fazla':'') }
+function kvBosAlanlar(sablon, eski){ const t=KV.bilgi.sablonlar[sablon], a={};
+ for(const x of t.alanlar){ const v=eski&&eski[x.anahtar];
+  a[x.anahtar]=v!==undefined?v:x.tur==='ikon'?({soru:'soru',kapanis:'kalp'}[sablon]||'ampul'):x.tur==='liste'?['','','']:x.tur==='sayilar'?[1,2,3,5]:x.tur==='taraf'?{ikon:'yildiz',ad:'',deger:''}:x.anahtar==='orta'?'vs':'' }
+ if(eski&&!a.baslik&&'baslik' in a) a.baslik=eski.ust||eski.alinti||'';
+ return a }
+function kvSablon(i,yeni){ const s=KV.taslak.sahneler[i]; s.alanlar=kvBosAlanlar(yeni,s.alanlar); s.sablon=yeni; kvCiz() }
+function kvTasi(i,d){ const S=KV.taslak.sahneler, j=i+d; if(j<0||j>=S.length)return; [S[i],S[j]]=[S[j],S[i]]; kvCiz() }
+function kvSil(i){ if(KV.taslak.sahneler.length<2)return bildir('En az bir sahne kalmalı',1); KV.taslak.sahneler.splice(i,1); kvCiz() }
+function kvEkle(){ const S=KV.taslak.sahneler, son=S.length&&S[S.length-1].sablon==='kapanis'?S.length-1:S.length;
+ S.splice(son,0,{sablon:'ikon',sure:6,anlatim:'',alanlar:kvBosAlanlar('ikon'),ozel:''}); kvCiz() }
+async function kvTaslak(){ const f=KV.form; if((f.konu||'').trim().length<3){ bildir('Önce videonun konusunu yaz',1); return $('#kvKonu').focus() }
+ if(KV.taslak&&!confirm('Mevcut taslağın yerine yenisi yazılsın mı? Yaptığın düzeltmeler gider.'))return;
+ const o=await api('/api/senaryo/yaz',{konu:f.konu,sure:f.sure,dil:f.dil,cagri:f.cagri,notlar:f.notlar}); if(o.hata)return bildir(o.hata,1);
+ TTS_D=await api(ttsQ()); kvCiz(); kvIzle() }
+async function kvIzle(){ while(true){ TTS_D=await api(ttsQ()); const is=TTS_D.is;
+  if(!$('#kvDurum'))return; $('#kvDurum').innerHTML=kvDurumHtml(); if(!is.calisiyor)break; await new Promise(r=>setTimeout(r,1000)) }
+ const is=TTS_D.is; if(is.tur!=='senaryo')return;
+ if(is.hata){ bildir(is.hata,1); kvCiz(); return }
+ if(is.taslak){ KV.taslak=is.taslak; KV.ad=kvSlug(KV.form.konu)||'yeni-video'; kvCiz(); bildir('Taslak hazır ✓ Okuyup düzelt') } }
+async function kvBos(){ if(KV.taslak&&!confirm('Mevcut taslağın yerine boş bir taslak gelsin mi?'))return;
+ const f=KV.form, o=await api('/api/senaryo/bos',{konu:f.konu,sure:f.sure,dil:f.dil,cagri:f.cagri}); if(o.hata)return bildir(o.hata,1);
+ KV.taslak=o.taslak; KV.ad=kvSlug(f.konu)||'yeni-video'; kvCiz() }
+async function kvOlustur(){ const ad=kvSlug(KV.ad); if(!ad){ bildir('Projeye bir ad ver',1); return $('#kvAd').focus() }
+ const bos=KV.taslak.sahneler.filter(s=>!(s.anlatim||'').trim()).length;
+ if(bos&&!confirm(`${bos} sahnenin seslendirme metni boş. Bu sahneler sessiz olur (sonra Seslendirme penceresinden yazabilirsin). Devam?`))return;
+ KV.taslak.sahneler.forEach(s=>{ if(s._oz&&!(s.ozel||'').trim())s.ozel='Özel animasyon' });
+ const o=await api('/api/senaryo/olustur',{ad,taslak:KV.taslak,dil:KV.form.dil,tema:KV.form.tema,konu:KV.form.konu}); if(o.hata)return bildir(o.hata,1);
+ await projeleriYukle(o.ad); KV.taslak=null; KV.form.konu=''; KV.form.notlar='';
+ $('#perdeIc').innerHTML=`<div class="kv" style="width:min(560px,90vw)"><h3>Proje hazır ✓ ${kac(o.ad)}</h3>
+  <div class="adim"><b><i>1</i>Önizle</b>▶ ile videoyu oynat. Yazıyı ya da sırayı değiştirmek istersen Konudan video'yu yeniden aç ya da Claude'dan iste.</div>
+  <div class="adim"><b><i>2</i>Seslendir</b>Seslendirme → Eksikleri üret. Sesler hazır olunca sahneler seslendirmeye göre uzar ya da kısalır.</div>
+  <div class="adim"><b><i>3</i>Video oluştur</b>Arka müzik seç ya da Müzik üret ile ürettir, sonra Video oluştur.</div>
+  ${o.ozel?`<div class="adim" style="border-color:#7a6bd6"><b>${o.ozel} özel sahne var</b>Şimdilik şablonla yer tutuyorlar. Claude'a "${kac(o.ad)} projesinin özel sahnelerini yaz" de.</div>`:''}
+  <div style="display:flex;gap:8px"><span class="bosluk"></span><button class="btn" onclick="perdeKapat()">Kapat</button><button class="btn ana" onclick="perdeKapat();seslendirme()">Seslendirmeyi aç</button></div></div>` }
 // --- mikrofonla ses örneği kaydı
 const OKU={
  tr:'Merhaba, ben anlatıcınız. Bugün sizi kısa ama ilginç bir yolculuğa çıkarıyorum. Bazen en sıradan görünen şeylerin arkasında şaşırtıcı hikâyeler saklıdır. Bir fincan kahve, eski bir harita ya da tek bir karar, tarihin akışını değiştirebilir. Hazırsanız başlayalım. Sonuna kadar izleyin, çünkü en ilginç kısım en sonda.',
@@ -1686,6 +1854,7 @@ function yeniProje(){ durdurOyna(); ANL_ACIK=false;
   <h3 style="margin:0;font-size:16px">Yeni proje</h3>
   <label class="ipucu" style="display:flex;flex-direction:column;gap:6px">Proje adı (küçük harf, rakam ve tire; örn: piri-reis)
    <input id="ypAd" style="font-size:14px" autocomplete="off" spellcheck="false"></label>
+  <div class="adim" style="background:var(--p2);border:1px solid var(--line);border-radius:var(--r);padding:9px 12px;font-size:12.5px;color:var(--muted)"><b style="color:var(--text)">Kısa yol: Konudan video.</b> Konuyu yazarsın, bilgisayarındaki dil modeli sahneleri ve metinleri hazırlar. <a href="#" onclick="perdeKapat();konudanVideo();return false" style="color:var(--gold)">Konudan video'yu aç →</a></div>
   <div class="ipucu">Tarz: Claude bu projenin sahnelerini seçtiğin tarzda yazar.</div>
   <div class="stiller">${STILLER.map(([k,b,a],i)=>`<label class="stil"><input type="radio" name="ypStil" value="${k}" ${i==0?'checked':''}>
    <img src="/k/data/styles/${({vektor:"vector",uc:"3d",piksel:"pixel"})[k]}.jpg" alt=""><b>${b}</b><span class="ipucu">${a}</span></label>`).join('')}</div>

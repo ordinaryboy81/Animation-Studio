@@ -1325,3 +1325,62 @@ def _tasarim_isi(tarif, dil, ad):
         _log(f"HATA: {e}")
     finally:
         IS["calisiyor"] = False
+
+
+# ------------------------------------------------------------------ konudan video: senaryo taslağı (yerel dil modeli)
+def senaryo_baslat(konu, sure, dil, cagri="", notlar=""):
+    """Konu cümlesinden storyboard taslağı çıkarır. Sonuç IS["taslak"] içine yazılır."""
+    if not kurulu():
+        raise ValueError("Taslağı yazan dil modeli Chatterbox'ın ortamında çalışır: önce Seslendirme → Chatterbox'u kur.")
+    konu = " ".join(str(konu or "").split())
+    if len(konu) < 3:
+        raise ValueError("Videonun konusunu bir cümleyle yaz (örn: Bal neden hiç bozulmaz?).")
+    _is_baslat("senaryo")
+    IS.pop("taslak", None)
+    IS["toplam"] = 1
+    threading.Thread(target=_senaryo_isi, args=(konu, sure, dil, cagri, notlar), daemon=True).start()
+
+
+def _senaryo_isi(konu, sure, dil, cagri, notlar):
+    import writer
+    try:
+        sistem, mesaj = writer.istem(konu, sure, dil, cagri, notlar)
+        model = ayarlar().get("ceviri_model") or None
+        with ISCI.kilit:
+            if not ISCI.acik():
+                IS["asama"] = "Motor başlatılıyor…"
+                ISCI.baslat()
+            IS.update(asama="Dil modeli yükleniyor… (ilk seferde ~8 GB iner)", yuzde=10)
+            try:
+                hata = None
+                for deneme in range(2):
+                    if _DUR["istek"]:
+                        raise Durduruldu()
+                    IS.update(asama="Storyboard yazılıyor…" if not deneme else "Cevap düzgün değildi, bir kez daha yazılıyor…",
+                              yuzde=30 + 30 * deneme)
+                    c = ISCI.istek({"is": "sohbet", "sistem": sistem, "mesaj": mesaj, "model": model,
+                                    "sicaklik": 0.6 if not deneme else 0.3})
+                    ISCI.model, ISCI.whisper = None, False
+                    if c.get("hata"):
+                        raise RuntimeError("Dil modeli: " + c["hata"])
+                    try:
+                        taslak = writer.cozumle(c["metin"], float(sure or 40))
+                        break
+                    except (ValueError, KeyError, TypeError) as e:
+                        hata = e
+                        _log(f"Cevap okunamadı ({e}):\n{c['metin'][:1500]}")
+                else:
+                    raise RuntimeError(f"Dil modeli geçerli bir taslak yazamadı ({hata}). Tekrar dene ya da konuyu biraz açarak yaz.")
+            finally:
+                if ISCI.acik():
+                    ISCI.istek({"is": "cevir_bitti"})
+        IS["taslak"] = taslak
+        IS.update(biten=1, yuzde=100,
+                  asama=f"Taslak hazır ✓ {len(taslak['sahneler'])} sahne. Okuyup düzelt, sonra Projeyi oluştur'a bas.")
+    except Durduruldu:
+        IS.update(hata="Taslak yazımı durduruldu.", asama="Durduruldu")
+    except Exception as e:  # noqa: BLE001
+        IS.update(hata=str(e), asama="Hata")
+        _log(f"HATA: {e}")
+    finally:
+        IS["calisiyor"] = False

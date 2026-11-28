@@ -19,6 +19,11 @@ voice-over, translation, subtitles and the final video. Nothing is uploaded anyw
   20-second recording. The same voice can narrate in 20+ languages.
 - **More voice engines**: VoxCPM2 (30 languages, 48 kHz, design a voice from a written
   description) and Ahenk (fluent, natural Turkish built on VoxCPM2), installed in one click.
+- **Video from a topic**: type one sentence, and the language model on your computer writes a
+  storyboard and voice-over, built from ten ready-made animated scene templates (hook, big number,
+  question, icon, comparison, list, percentage, chart, quote, closing). Edit the draft, press
+  Create, and the project is ready to voice and render. Scenes a template can't show can be marked
+  for Claude to draw.
 - **Background music on your computer** with ACE-Step 1.5: describe the mood, pick a length,
   and the studio writes instrumental tracks into the project.
 - **Automatic checking** with Whisper: every generated line is listened to and compared with the
@@ -106,6 +111,7 @@ File and folder names are in English. The code's comments, the project file form
 | `voice.py`, `engine/voice_worker.py` | Chatterbox, Whisper and translation workers |
 | `engine/voxcpm_worker.py` | VoxCPM2 / Ahenk voice-over worker |
 | `music.py` | ACE-Step background music generator |
+| `writer.py`, `engine/vector/sablonlar.js` | Video from a topic: draft writer and the scene templates |
 | `translation.py` | translation storage |
 | `updater.py`, `changelog.json` | self-update from this repository, and its release notes |
 | `engine/vector/`, `engine/3d/`, `engine/pixel/` | the three scene engines (vector, Three.js 3D, pixel art) |

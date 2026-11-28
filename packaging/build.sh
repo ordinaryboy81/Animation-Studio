@@ -7,7 +7,7 @@ SURUM="$(tr -d '[:space:]' < "$K/.surum")"; UV_SURUM="${UV_SURUM:-0.13.7}"
 rm -rf "$C"; mkdir -p "$C/win" "$C/mac"
 
 copy_app() {   # program files only: no projects, voices, models or caches
-  for f in studio.py render.py voice.py music.py translation.py updater.py changelog.json template.yaml requirements.txt CLAUDE.md README.md README.tr.md LICENSE THIRD_PARTY.md .surum engine tools fonts data; do
+  for f in studio.py render.py voice.py music.py writer.py translation.py updater.py changelog.json template.yaml requirements.txt CLAUDE.md README.md README.tr.md LICENSE THIRD_PARTY.md .surum engine tools fonts data; do
     cp -R "$K/$f" "$1/"
   done
   rm -f "$1/data/studio.log" "$1/data/.kisayol"; find "$1" -name "__pycache__" -prune -exec rm -rf {} +

@@ -21,6 +21,15 @@ Her sahnede çok dilli yazılar, altyazı, seslendirme ve geçişler (siyah/beya
    Sonra terminali kapatıp yeniden aç.
 3. Bu klasörü bir yere çıkar. Gerekli Python paketlerini `Start.bat` ilk açılışta kendisi kurar.
 
+## Yenilikler 1.5: Konudan video
+
+- **Konudan video** (üst menüde): konuyu bir cümleyle yaz, süreyi, dili ve sondaki çağrıyı seç, **Taslak çıkar**'a bas. Bilgisayarındaki dil modeli (çeviride kullanılan Qwen, internetsiz) storyboard'u ve seslendirme metnini 1-3 dakikada yazar.
+- Taslaktaki her sahne hazır bir şablondur: açılış kancası, büyük sayı, soru, ikon ve açıklama, karşılaştırma, madde listesi, yüzde halkası, çizgi grafik, alıntı, kapanış. Yazıyı, şablonu, süreyi ve sırayı değiştirebilir, sahne ekleyip silebilirsin. Seslendirme kutusunun yanında o süreye kaç kelime sığdığı yazar.
+- **Projeyi oluştur** dediğinde sahneler seçtiğin renk temasıyla kurulur; sahne geçişleri ve ses efektleri hazır gelir. Sonra ▶ ile önizle, Seslendirme → Eksikleri üret, Video oluştur.
+- Şablonun yetmediği bir sahneyi "Claude'a özel çizdir" ile işaretle ve ne istediğini bir cümleyle yaz. Sahne şimdilik şablonla yer tutar; Claude'a "özel sahneleri yaz" demen yeter. Videonun geri kalanı için Claude'a gerek kalmaz.
+- Chatterbox kurulu değilse **Boş taslakla başla** ile metinleri kendin yazabilirsin.
+- Müzik üretici Windows'ta "uv trampoline failed to canonicalize script path" hatasıyla açılmıyordu; düzeltildi.
+
 ## Yenilikler 1.4: akıcı Türkçe ses, ses tasarlama ve müzik üretici
 
 - **Seslendirme motoru seçimi** (Seslendirme penceresi → **Motor**): **Chatterbox**, **VoxCPM2** ya da **Ahenk**. VoxCPM2 ve Ahenk birlikte tek tıkla kurulur (**VoxCPM'i kur**, ~12 GB, `tts/vox` klasöründe ayrı Python ortamı; Chatterbox'a dokunmaz). Güncelleme ve **Önceki sürüm** düğmeleri Chatterbox'takiyle aynı çalışır.

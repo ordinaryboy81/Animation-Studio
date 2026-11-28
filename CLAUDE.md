@@ -45,6 +45,11 @@ Bu klasör, kullanıcının bilgisayarında çalışan bir animasyon video stüd
 - Kullanıcı seslendirme metnini stüdyoda düzeltebilir (video.yaml'daki satır yerinde değişir). Senaryoya dokunmadan önce dosyayı yeniden oku.
 - Altyazı bu kelime zamanlarından otomatik çıkar (`cikti/<ad>_<dil>.srt`, istenirse videoya gömülü). Altyazı alt-orta bölgede durur (`altyazi: {konum: 0.72}`); önemli görselleri o bandın üstüne ya da altına yerleştir.
 
+## Şablon sahneler ve özel sahneler (Konudan video)
+- Stüdyodaki **Konudan video** aracı projeyi hazır şablonlarla kurar: sahne dosyası tek bir `S.sahne("<şablon>", {...})` çağrısıdır (`engine/vector/sablonlar.js`). Şablonlar: kanca, sayi, soru, ikon, karsilastirma, liste, yuzde, grafik, alinti, kapanis; alanları dosyanın başındaki açıklamada. Yazıları ve renkleri o dosyada düzeltebilirsin; `arka` dizisi dosyada yazılı kalmalı (devir geçişi sonraki rengi oradan okur).
+- `video.yaml`'da `ozel:` satırı olan sahneler kullanıcının Claude'a çizdirmek istediği sahnelerdir; şimdilik `ikon` şablonuyla yer tutarlar. Kullanıcı "özel sahneleri yaz" derse o sahnelerin dosyasını `ozel` tarifine göre normal bir vektör sahne (`V.sahne`) olarak yeniden yaz: aynı `sure`, aynı `arka` renkleri, `giris`/`cikis` değerleri ve aynı seslendirme; bittiğinde `ozel:` satırını sil. Projenin geri kalan sahnelerine dokunma.
+- Bir şablonu kullanan sahneyi kullanıcı isterse elle yazılmış sahneye çevirebilirsin; şablonlar zorunlu değil.
+
 ## El yapımı his ve kukla (isteğe bağlı)
 - `V.sahne({..., poz: 12, titreme: 1.5, cikartma: true})`: saniyede 12 poz (8 daha "kaba"), her pozda hafif çizgi titremesi, düz ve sert "çıkartma" gölgesi. Böyle sahneleri olan projede `fps: 24` kullan (her poz tam 2 kare). Pürüzsüz Kurzgesagt tarzında bunları kullanma; daha el çizimi, çizgi film tarzı videolar için.
 - **Karakterler eklemli parçalardan oluşsun.** `V.kisi` karakterinin kolları omuz ve dirsekten dönen sert parçalardır: her karede `kisi.kol("sag", omuzAcisi, dirsekAcisi)` (0 = aşağı sarkık, 90 = yana, 170 = yukarı) ve `kisi.basEg(aci)`. El sallama, işaret etme, omuz silkme bununla yapılır; hiçbir şey esnemez. Kendi çizdiğin karakterlerde de kolu, başı, kuyruğu ayrı `V.g` grupları yap ve eklem noktasının etrafında döndür.

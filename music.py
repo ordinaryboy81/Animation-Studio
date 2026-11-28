@@ -84,6 +84,15 @@ def _env():
                 ACESTEP_API_PORT=str(PORT), ACESTEP_API_HOST="127.0.0.1")
 
 
+def _calisma_env():
+    """Sunucu için ortam: kaynak kodu (ve içindeki nano-vllm) yolun başında, klasör taşınmış olsa bile çalışır."""
+    yollar = [ACE, os.path.join(ACE, "acestep", "third_parts", "nano-vllm")]
+    e = _env()
+    e["PYTHONPATH"] = os.pathsep.join(yollar + ([e["PYTHONPATH"]] if e.get("PYTHONPATH") else []))
+    e["VIRTUAL_ENV"] = os.path.join(ACE, ".venv")
+    return e
+
+
 def _venv_py(k):
     return os.path.join(k, ".venv", "Scripts", "python.exe") if os.name == "nt" else os.path.join(k, ".venv", "bin", "python")
 
@@ -246,6 +255,9 @@ def _kurulum_isi():
             if os.path.isfile(SURUM):
                 shutil.copyfile(SURUM, SURUM_ESKI)
         os.rename(ACE_YENI, ACE)
+        MIS.update(asama="Son ayarlar yapılıyor…", yuzde=97)    # klasör adı değişti: proje bağlantılarını yeni yere göre yenile
+        if _calistir(uv + ["sync", "--reinstall-package", "ace-step"], cwd=ACE) != 0:
+            _log("! Bağlantılar yenilenemedi; stüdyo yine de doğrudan kaynak klasöründen çalıştırır.")
         _json_yaz(SURUM, {"sha": son["sha"], "tarih": son["tarih"], "mesaj": son["mesaj"], "torch": bilgi["torch"],
                           "gpu": gpu, "kurulum": time.strftime("%Y-%m-%dT%H:%M:%S")})
         MIS.update(asama=f"Müzik üretici {'güncellendi' if guncelleme else 'kuruldu'} ✓ Modeller (~5 GB) ilk üretimde iner.", yuzde=100)
@@ -309,9 +321,12 @@ def sunucu_baslat():
     if not sunucu_acik():
         if _saglikli():      # başka bir yerden açık kalmış sunucu
             return
-        kom = [sys.executable, "-m", "uv", "run", "--no-sync", "acestep-api"]
-        _log("$ uv run acestep-api")
-        p = subprocess.Popen(kom, cwd=ACE, env=_env(), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+        # "uv run acestep-api" kullanılmaz: Windows'ta betik başlatıcısı (.exe) kurulduğu klasörün yolunu içinde
+        # taşır, klasör yeniden adlandırılınca "uv trampoline failed to canonicalize script path" hatası verir.
+        # Ortamın kendi Python'u ile modülü doğrudan çalıştırıyoruz; kaynak klasörü de yola ekleniyor.
+        kom = [_venv_py(ACE), "-c", "import sys; from acestep.api_server import main; sys.exit(main())"]
+        _log("$ acestep-api")
+        p = subprocess.Popen(kom, cwd=ACE, env=_calisma_env(), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                              stderr=subprocess.STDOUT, creationflags=GIZLI)
         SUNUCU["p"] = p
         threading.Thread(target=_akit, args=(p,), daemon=True).start()

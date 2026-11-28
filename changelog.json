@@ -1,5 +1,23 @@
 [
   {
+    "surum": "1.5.0",
+    "tarih": "2026-11-28",
+    "tr": [
+      "Konudan video: konuyu bir cümleyle yaz, bilgisayarındaki dil modeli storyboard'u ve seslendirme metnini yazsın. Sahneler 10 hazır animasyon şablonundan kurulur.",
+      "Taslağı düzenle: şablonu, yazıları, süreyi ve sırayı değiştir; seslendirmenin süreye sığıp sığmadığını gör.",
+      "4 renk teması, sahne geçişleri ve ses efektleri kendiliğinden gelir.",
+      "Şablonun yetmediği sahneleri \"Claude'a özel çizdir\" ile işaretle.",
+      "Düzeltme: müzik üretici Windows'ta \"uv trampoline\" hatasıyla açılmıyordu."
+    ],
+    "en": [
+      "Video from a topic: write the topic in one sentence and the language model on your computer writes the storyboard and voice-over. Scenes are built from 10 ready-made animated templates.",
+      "Edit the draft: change the template, texts, length and order; see whether the voice-over fits the scene.",
+      "4 colour themes; scene transitions and sound effects are added for you.",
+      "Mark scenes that need a custom animation for Claude to draw.",
+      "Fix: the music generator failed to start on Windows with a \"uv trampoline\" error."
+    ]
+  },
+  {
     "surum": "1.4.0",
     "tarih": "2026-11-28",
     "tr": [
