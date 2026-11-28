@@ -878,6 +878,7 @@ input[type=text],input:not([type]){background:var(--p2);border:1px solid var(--l
 input[type=checkbox]{accent-color:var(--gold);width:15px;height:15px;margin:0;flex:none}
 header{display:flex;align-items:center;gap:8px;padding:0 14px;height:50px;flex:none;border-bottom:1px solid var(--line);background:var(--p1)}
 .logo{font-weight:600;font-size:15px;margin-right:14px;display:flex;align-items:center;gap:9px;white-space:nowrap}
+.logo #surumEt{font-weight:500;font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:10px;padding:0 7px;cursor:pointer;line-height:18px}.logo #surumEt:empty{display:none}.logo #surumEt:hover{color:var(--text);border-color:#4a4e53}
 .logo i{width:20px;height:20px;border-radius:5px;background:var(--gold);display:grid;place-items:center}.logo i::after{content:"";border-left:7px solid #1d1503;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent;margin-left:2px}
 .ayrac{width:1px;height:22px;background:var(--line);margin:0 6px}
 .dilSec{display:inline-flex;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
@@ -986,7 +987,7 @@ input[type=range]{width:100%;accent-color:var(--gold)}
 .kilavuz .ornek span{flex:1}.kilavuz kbd{background:var(--p3);border-radius:3px;padding:0 5px;font:inherit;font-size:12.5px}
 </style></head><body>
 <header>
- <div class="logo"><i></i>Animasyon Stüdyosu</div>
+ <div class="logo"><i></i>Animasyon Stüdyosu<span id="surumEt" onclick="guncellemeDenetle(true)" title="Kurulu sürüm. Tıkla: yeni sürüm var mı bak"></span></div>
  <select id="proje" title="Proje"></select>
  <button class="btn duz" onclick="yeniProje()">Yeni proje</button>
  <button class="btn duz" onclick="konudanVideo()" title="Konuyu yaz: bilgisayarındaki dil modeli storyboard'u ve metinleri yazar, sahneler hazır şablonlardan kurulur">Konudan video</button>
@@ -1048,6 +1049,7 @@ const $=s=>document.querySelector(s);
 // Arayüz Türkçe yazılır; İngilizce seçiliyken ekrandaki yazılar aşağıdaki sözlükle çevrilir.
 let DIL=localStorage.getItem('dil')||((navigator.language||'tr').toLowerCase().startsWith('tr')?'tr':'en');
 const EN={
+"Kurulu sürüm. Tıkla: yeni sürüm var mı bak":"Installed version. Click to check for a new one",
 "Konudan video":"Video from a topic","Konuyu yaz, gerisini stüdyo hazırlasın":"Write the topic, the studio prepares the rest","Konuyu yaz":"Write the topic","Taslağı düzelt":"Fix the draft","Projeyi oluştur":"Create project",
 "Bir cümle yeter. Süreyi, dili ve videonun sonundaki çağrıyı seç.":"One sentence is enough. Pick the length, the language and the call to action at the end.",
 "Bilgisayarındaki dil modeli storyboard'u ve seslendirme metnini yazar (1-3 dk, internetsiz). Her sahne hazır bir şablondur: yazıyı, şablonu, süreyi değiştirebilirsin.":"The language model on your computer writes the storyboard and the voice-over (1–3 min, offline). Every scene is a ready-made template: you can change its text, template and length.",
@@ -1869,6 +1871,7 @@ async function yeniOlustur(){ const ad=$('#ypAd').value.trim().toLowerCase().rep
 function ac(alt){ if(projeYok())return; api('/api/ac',{ad:AD,alt})}
 async function studyoKapat(){ if(!confirm('Stüdyo kapatılsın mı? (Süren video ya da seslendirme işi durdurulur.)'))return; await api('/api/kapat',{});
  document.body.innerHTML='<div style="margin:auto;text-align:center;font-size:20px;color:#d8d6d0">Stüdyo kapatıldı.<br><span style="font-size:14px;color:var(--muted)">Bu sekmeyi kapatabilirsin. Tekrar açmak için Animasyon Stüdyosu simgesine tıkla.</span></div>'}
+api('/api/guncelleme/durum').then(d=>{ if(d&&d.surum)$('#surumEt').textContent='v'+d.surum }).catch(()=>{});
 dilKur(); projeleriYukle().then(()=>{ if(!localStorage.getItem('kilavuzGoruldu'))kilavuz(); else guncellemeDenetle(false) }); ttsDurum(1); $('#altyazi').checked=localStorage.getItem('altyazi')==='1'; $('#onceSes').checked=localStorage.getItem('onceSes')!=='0'; api('/api/durum').then(s=>{if(s.calisiyor){$('#olusturBtn').disabled=true;$('#durBtn').style.display='';izle()}});
 </script></body></html>"""
 
