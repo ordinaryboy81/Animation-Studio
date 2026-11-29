@@ -115,6 +115,59 @@ def projeler():
     return sorted(d for d in os.listdir(PROJELER) if os.path.exists(os.path.join(PROJELER, d, "video.yaml")))
 
 
+def proje_bilgileri():
+    """Proje listesi için kısa bilgi: sahne sayısı, süre, video sayısı, tarz, son değişiklik, kapak karesi."""
+    liste = []
+    for ad in projeler():
+        k = proje_klasoru(ad)
+        b = {"ad": ad, "sahne": 0, "sure": 0, "video": 0, "stil": "", "zaman": 0, "kapak": None}
+        try:
+            y = os.path.join(k, "video.yaml")
+            b["zaman"] = os.path.getmtime(y)
+            with open(y, encoding="utf-8") as f:
+                v = yaml.safe_load(f) or {}
+            sh = v.get("sahneler") or []
+            b["sahne"] = len(sh)
+            b["sure"] = round(sum(float(x.get("sure") or 0) for x in sh if isinstance(x, dict)), 1)
+            b["stil"] = v.get("stil") or (sh[0].get("tur") if sh and isinstance(sh[0], dict) else "") or ""
+        except Exception:
+            pass
+        c = os.path.join(k, "cikti")
+        if os.path.isdir(c):
+            b["video"] = sum(1 for f in os.listdir(c) if f.endswith(".mp4") and "_sahne" not in f)
+            for f in os.listdir(c):
+                if f.endswith(".mp4"):
+                    b["zaman"] = max(b["zaman"], os.path.getmtime(os.path.join(c, f)))
+        try:   # kapak: storyboard'daki ilk sahnenin ilk karesi
+            with open(os.path.join(c, "storyboard", "storyboard.json"), encoding="utf-8") as f:
+                ilk = next((x["kareler"][0] for x in json.load(f).get("sahneler", []) if x.get("kareler")), None)
+            if ilk and os.path.isfile(ilk):
+                b["kapak"] = "/dosya?yol=" + quote(ilk) + f"&v={os.path.getmtime(ilk)}"
+        except Exception:
+            pass
+        liste.append(b)
+    return liste
+
+
+def proje_sil(ad):
+    """Projeyi klasörüyle birlikte (sahneler, sesler, videolar) bilgisayardan kalıcı olarak siler."""
+    k = proje_klasoru(ad)
+    if not os.path.isfile(os.path.join(k, "video.yaml")):
+        raise ValueError("Proje bulunamadı.")
+    if os.path.realpath(os.path.dirname(k)) != os.path.realpath(PROJELER):
+        raise ValueError("Geçersiz proje adı")
+    if IS["calisiyor"] and IS.get("proje") == ad:
+        raise ValueError("Bu projenin videosu hazırlanıyor. Önce işi durdur ya da bitmesini bekle.")
+    if tts.IS.get("calisiyor"):
+        raise ValueError("Önce süren seslendirme işinin bitmesini bekle.")
+    def yazilabilir_yap(islev, yol, _):
+        os.chmod(yol, 0o700)   # Windows'ta salt okunur dosyalar
+        islev(yol)
+    shutil.rmtree(k, **({"onexc": yazilabilir_yap} if sys.version_info >= (3, 12) else {"onerror": yazilabilir_yap}))
+    if os.path.exists(k):
+        raise ValueError("Bazı dosyalar silinemedi (başka bir programda açık olabilir). Kapatıp tekrar dene.")
+
+
 def ozet(metin, ad=None):
     try:
         p = yaml.safe_load(metin)
@@ -710,6 +763,8 @@ class Isleyici(BaseHTTPRequestHandler):
             if u.path == "/api/storyboard":
                 return self.gonder(200, storyboard_oku(q["ad"]))
             if u.path == "/api/projeler":
+                if q.get("ayrinti"):
+                    return self.gonder(200, {"projeler": projeler(), "bilgi": proje_bilgileri()})
                 return self.gonder(200, {"projeler": projeler()})
             if u.path == "/api/proje":
                 metin = open(os.path.join(proje_klasoru(q["ad"]), "video.yaml"), encoding="utf-8").read()
@@ -845,6 +900,9 @@ class Isleyici(BaseHTTPRequestHandler):
                         guncelleme.yeniden_baslat(kapat)
                 threading.Thread(target=bekle, daemon=True).start()
                 return self.gonder(200, {"tamam": True})
+            if u.path == "/api/proje/sil":
+                proje_sil(v["ad"])
+                return self.gonder(200, {"tamam": True, "projeler": projeler()})
             if u.path == "/api/kapat":     # stüdyoyu kapat (Mac'te pencere olmadan çalışırken)
                 durdur(); tts.durdur(); muzik.durdur()
                 threading.Thread(target=kapat, daemon=True).start()
@@ -1056,15 +1114,49 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;heigh
 .kilavuz .ornek{border-left:3px solid var(--gold)}
 #ttsRozet{color:#fff}
 .dilSec{flex:none}
-main .btn.kucuk{font-size:9.5px;padding:6px 9px}
+
+/* proje seçici */
+.projeSec{position:relative;flex:none}
+.projeSec select{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
+.projeDug{display:flex;align-items:center;gap:10px;height:40px;padding:0 10px 0 0;max-width:440px;border:1.5px solid var(--edge);border-radius:6px;background:var(--key);box-shadow:inset 0 -3px 0 rgba(0,0,0,.10);cursor:pointer;color:var(--ink);max-width:380px}
+.projeDug:hover{background:var(--keyHi)}
+.projeDug .pdEt{align-self:stretch;display:flex;align-items:center;background:var(--ink);color:var(--bg);font:600 9px var(--mono);letter-spacing:.1em;text-transform:uppercase;padding:0 8px;border-radius:4px 0 0 4px}
+.projeDug .pdAd{font:600 13px "Hanken Grotesk",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.projeDug .pdBilgi{font:500 9.5px var(--mono);color:var(--muted);white-space:nowrap}
+.projeDug .pdOk{font-size:10px;color:var(--muted)}
+.projeMenu{position:absolute;left:0;top:48px;z-index:12;width:min(560px,90vw);max-height:min(560px,75vh);display:flex;flex-direction:column;border:1.5px solid var(--edge);border-radius:14px;background:var(--modal);box-shadow:0 24px 60px rgba(0,0,0,.25);background-image:linear-gradient(var(--izgara) 1px,transparent 1px),linear-gradient(90deg,var(--izgara) 1px,transparent 1px);background-size:24px 24px;overflow:hidden}
+.projeMenu[hidden]{display:none}
+.pmUst{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1.5px solid var(--edge)}
+.pmUst .et{background:var(--gold);color:#fff;font:600 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;padding:4px 8px}
+.pmUst .say{font:500 10px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.pmUst input{flex:1;min-width:0;font-size:13px;padding:7px 9px}
+.pmListe{overflow:auto;padding:8px;display:flex;flex-direction:column;gap:6px}
+.pmSatir{display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:center;padding:8px 8px 8px 8px;border:1.5px solid var(--edge);border-radius:8px;background:var(--key);box-shadow:inset 0 -3px 0 rgba(0,0,0,.08);cursor:pointer;text-align:left;color:var(--ink)}
+.pmSatir:hover{background:var(--keyHi)}
+.pmSatir.secili{background:var(--gold);color:#fff;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}.pmSatir.secili .pmMeta{color:#fff;opacity:.9}
+.pmKapak{width:40px;height:62px;border-radius:4px;border:1.5px solid var(--edge);background:#101114;background-size:cover;background-position:center;display:grid;place-items:center;font:700 13px var(--mono);color:var(--gold)}
+.pmSatir.secili .pmKapak{border-color:#fff}
+.pmAd{font:600 14px "Hanken Grotesk",sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pmMeta{font:500 9.5px var(--mono);color:var(--muted);letter-spacing:.03em;margin-top:4px;text-transform:uppercase}
+.pmSil{width:34px;height:34px;border:1.5px solid var(--edge);border-radius:6px;background:var(--key);color:var(--ink);display:grid;place-items:center;cursor:pointer;box-shadow:inset 0 -3px 0 rgba(0,0,0,.10)}
+.pmSil:hover{background:#c0392b;border-color:#c0392b;color:#fff}
+.pmSatir.secili .pmSil{border-color:#fff;background:transparent;color:#fff}
+.pmAlt{display:flex;gap:8px;padding:10px 14px;border-top:1.5px solid var(--edge)}
+.pmBos{padding:18px;color:var(--muted);font-size:13px}
+header{gap:6px}.logo{margin-right:8px}
+@media (max-width:1560px){.projeDug .pdBilgi{display:none}.projeDug{max-width:240px}header .btn{padding:8px 8px;letter-spacing:.02em}.dilSec button{padding:5px 7px}.ayrac{margin:0 2px}}
+@media (max-width:1320px){.logo .logoAd{display:none}header .btn{padding:8px 7px;font-size:9.5px}.projeDug{max-width:200px}}
+main .btn.kucuk,header .btn.kucuk{font-size:9.5px;padding:6px 9px}
 #serit .parca{background:transparent!important;color:var(--ink)}
 #perde .kv textarea,#perde textarea.anlYaz{background:var(--inset);color:var(--ink);border:1.5px solid var(--edge)}
 </style></head><body>
 <header>
  <div class="logo"><svg class="logoSvg" viewBox="0 0 64 64" aria-hidden="true">  <defs><clipPath id="k"><rect x="2.5" y="2.5" width="59" height="59" rx="13"/></clipPath></defs>  <rect x="2.5" y="2.5" width="59" height="59" rx="13" fill="#f0592a"/>  <rect x="0" y="53" width="64" height="12" fill="#000" fill-opacity=".14" clip-path="url(#k)"/>  <rect x="2.5" y="2.5" width="59" height="59" rx="13" fill="none" stroke="#26272a" stroke-width="3"/>  <rect x="17" y="9.5" width="24" height="38" rx="4.5" fill="none" stroke="#fff" stroke-width="3.6"/>  <g transform="rotate(-24 41 39)">    <ellipse cx="41" cy="39" rx="15.5" ry="4.6" fill="none" stroke="#f0592a" stroke-width="7"/>    <ellipse cx="41" cy="39" rx="15.5" ry="4.6" fill="none" stroke="#26272a" stroke-width="2.6"/>  </g>  <circle cx="41" cy="39" r="7.8" fill="#26272a" stroke="#f0592a" stroke-width="2.4"/>  <circle cx="38.6" cy="36.4" r="1.7" fill="#fff" fill-opacity=".55"/></svg><span class="logoAd">Animasyon Stüdyosu</span><span id="surumEt" onclick="guncellemeDenetle(true)" title="Kurulu sürüm. Tıkla: yeni sürüm var mı bak"></span></div>
- <select id="proje" title="Proje"></select>
- <button class="btn duz" onclick="yeniProje()">Yeni proje</button>
- <button class="btn duz" onclick="konudanVideo()" title="Konuyu yaz: bilgisayarındaki dil modeli storyboard'u ve metinleri yazar, sahneler hazır şablonlardan kurulur">Konudan video</button>
+ <div class="projeSec"><select id="proje" title="Proje" tabindex="-1" aria-hidden="true"></select>
+  <button class="projeDug" id="projeDug" onclick="projeMenu()" title="Projeler" aria-haspopup="true"><span class="pdEt">Proje</span><span class="pdAd" id="pdAd">–</span><span class="pdBilgi" id="pdBilgi"></span><span class="pdOk">▾</span></button>
+  <div class="projeMenu" id="projeMenu" hidden></div></div>
+ <button class="btn ana" onclick="yeniProje()">Yeni proje</button>
+ <button class="btn ana" onclick="konudanVideo()" title="Konuyu yaz: bilgisayarındaki dil modeli storyboard'u ve metinleri yazar, sahneler hazır şablonlardan kurulur">Konudan video</button>
  <span class="bosluk"></span>
  <button class="btn" onclick="storyboardAc()" title="Video çizmeden her sahnenin ana karelerini numaralı olarak gör">Storyboard</button>
  <button class="btn" onclick="seslendirme()">Seslendirme<span id="ttsRozet" title="Chatterbox için güncelleme var">güncelleme</span></button>
@@ -1345,11 +1437,41 @@ async function api(y,v){const r=await fetch(y,v?{method:'POST',headers:{'Content
 function bildir(m,h){const b=$('#bildirim');b.textContent=m;b.className='gor'+(h?' hata':'');clearTimeout(b._t);b._t=setTimeout(()=>b.className='',3500)}
 const fmt=t=>t.toFixed(1);
 function projeYok(){ if(P)return false; bildir('Önce bir proje aç ya da Yeni proje ile oluştur.',1); return true }
+
+let PBILGI={};
+function projeBilgiMetin(b){ if(!b)return ''; const tr=DIL==='tr'; const sure=b.sure>=60?(Math.floor(b.sure/60)+(tr?' dk ':' min ')+Math.round(b.sure%60)+(tr?' sn':' s')):(Math.round(b.sure)+(tr?' sn':' s'));
+ return [b.sahne+(tr?' sahne':' scenes'),sure,b.video?(b.video+(tr?' video':(b.video>1?' videos':' video'))):null].filter(Boolean).join(' · ') }
+function projeTarih(z){ if(!z)return ''; const d=new Date(z*1000); return d.toLocaleDateString(DIL==='tr'?'tr-TR':'en-GB',{day:'numeric',month:'short'}) }
+function projeDugGuncelle(){ const ad=$('#proje').value; $('#pdAd').textContent=ad||(DIL==='tr'?'Proje yok':'No project'); $('#pdBilgi').textContent=projeBilgiMetin(PBILGI[ad]) }
+async function projeBilgiYukle(){ try{ const r=await api('/api/projeler?ayrinti=1'); PBILGI={}; (r.bilgi||[]).forEach(b=>PBILGI[b.ad]=b) }catch(e){} projeDugGuncelle() }
+function projeMenu(ac){ const m=$('#projeMenu'); const acik=ac!==undefined?ac:m.hidden; if(!acik){ m.hidden=true; return }
+ projeBilgiYukle().then(()=>{ projeMenuCiz(''); m.hidden=false; const a=m.querySelector('input'); a&&a.focus() }) }
+function projeMenuCiz(ara){ const tr=DIL==='tr', m=$('#projeMenu'), sec=$('#proje').value;
+ const adlar=[...$('#proje').options].map(o=>o.value).filter(a=>!ara||a.toLowerCase().includes(ara.toLowerCase()));
+ const satir=a=>{ const b=PBILGI[a]||{}; const kapak=b.kapak?`style="background-image:url('${b.kapak}')"`:''; const harf=b.kapak?'':kac(a.slice(0,2).toUpperCase());
+  return `<div class="pmSatir${a===sec?' secili':''}" onclick="projeSecMenu('${kac(a)}')"><div class="pmKapak" ${kapak}>${harf}</div>
+  <div style="min-width:0"><div class="pmAd">${kac(a)}</div><div class="pmMeta">${[projeBilgiMetin(b),b.stil?({vektor:tr?'vektör':'vector',uc:'3D',piksel:tr?'piksel':'pixel'}[b.stil]||b.stil):null,projeTarih(b.zaman)].filter(Boolean).join(' · ')}</div></div>
+  <button class="pmSil" title="${tr?'Projeyi sil':'Delete project'}" onclick="event.stopPropagation();projeSil('${kac(a)}')"><svg width="15" height="16" viewBox="0 0 15 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1.5 3.5h12M5.5 3.5V1.8h4v1.7M3 3.5l.8 11h7.4l.8-11M6 6.5v5.5M9 6.5v5.5"/></svg></button></div>` };
+ const toplam=$('#proje').options.length;
+ if(!m.querySelector('.pmListe')) m.innerHTML=`<div class="pmUst"><span class="et">${tr?'Projeler':'Projects'}</span><span class="say" id="pmSay"></span><input placeholder="${tr?'Ara…':'Search…'}" oninput="projeMenuCiz(this.value)"><button class="btn kucuk" onclick="projeMenu(false)">${tr?'Kapat':'Close'}</button></div><div class="pmListe"></div>
+  <div class="pmAlt"><button class="btn ana kucuk" onclick="projeMenu(false);yeniProje()">${tr?'+ Yeni proje':'+ New project'}</button><button class="btn ana kucuk" onclick="projeMenu(false);konudanVideo()">${tr?'Konudan video':'Video from a topic'}</button></div>`;
+ m.querySelector('#pmSay').textContent=toplam+(tr?' proje':(toplam===1?' project':' projects'));
+ m.querySelector('.pmListe').innerHTML=adlar.length?adlar.map(satir).join(''):`<div class="pmBos">${toplam?(tr?'Eşleşen proje yok.':'No matching project.'):(tr?'Henüz proje yok. Yeni proje ya da Konudan video ile başla.':'No projects yet. Start with New project or Video from a topic.')}</div>` }
+function projeSecMenu(a){ projeMenu(false); if(a===$('#proje').value)return; $('#proje').value=a; projeDugGuncelle(); projeAc(a) }
+async function projeSil(a){ const tr=DIL==='tr';
+ if(!confirm(tr?`"${a}" projesi silinsin mi?\n\nSahneler, sesler, müzikler ve oluşturulan videolar dahil projenin klasörü bilgisayarından kalıcı olarak silinir. Bu geri alınamaz.`:`Delete the project "${a}"?\n\nThe project's folder, including its scenes, voices, music and finished videos, is permanently deleted from your computer. This cannot be undone.`))return;
+ const r=await api('/api/proje/sil',{ad:a}); if(r.hata)return bildir(r.hata,1);
+ bildir(tr?'Proje silindi':'Project deleted'); if(localStorage.getItem('sonProje')===a)localStorage.removeItem('sonProje');
+ const kalan=r.projeler||[]; if(a===$('#proje').value){ P=null; AD=null; }
+ await projeleriYukle(kalan.includes($('#proje').value)?$('#proje').value:kalan[0]); if(!kalan.length){ $('#serit').innerHTML='<div id="imlec"></div>'; FRAMES&&Object.keys(FRAMES).forEach(k=>{FRAMES[k].remove();delete FRAMES[k]}) }
+ await projeBilgiYukle(); projeMenuCiz($('#projeMenu input')?$('#projeMenu input').value:'') }
+document.addEventListener('click',e=>{ const m=$('#projeMenu'); if(m&&!m.hidden&&!e.target.closest('.projeSec'))m.hidden=true });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ const m=$('#projeMenu'); if(m&&!m.hidden){ m.hidden=true; e.stopPropagation() } } },true);
 async function projeleriYukle(sec){const {projeler}=await api('/api/projeler');
  if(!projeler.length){ $('#sahneler').innerHTML='<div class="ipucu" style="padding:4px 14px;line-height:1.5">Henüz proje yok. Kılavuz, Claude ile ilk videonun nasıl hazırlanacağını anlatır. Boş bir projeyle başlamak için Yeni proje.</div>' }
  $('#proje').innerHTML=projeler.map(p=>`<option>${p}</option>`).join('');
  const son=sec||localStorage.getItem('sonProje'); if(son&&projeler.includes(son))$('#proje').value=son;
- await projeAc($('#proje').value)}
+ await projeAc($('#proje').value); projeBilgiYukle()}
 async function projeAc(ad){ if(!ad)return; durdurOyna(); AD=ad; localStorage.setItem('sonProje',ad);
  P=await api('/api/proje?ad='+encodeURIComponent(ad)); if(P.hata){bildir(P.hata,1);return}
  FORMAT=P.format||'dikey'; ANL=P.anlatim_dosyalar||{}; arayuzKur(); T=0; ciz(true)}

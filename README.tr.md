@@ -9,6 +9,9 @@ Kısa animasyonlu bilgi videoları (YouTube Shorts, Reels, TikTok) için ücrets
 <table><tr>
 <td width="50%"><img src="docs/ekran-koyu.png" alt="Koyu tema"><br><sub>Koyu tema: sağ üstteki Açık / Koyu düğmesiyle seçilir.</sub></td>
 <td width="50%"><img src="docs/konu.png" alt="Konudan video"><br><sub>Konudan video: taslak bilgisayarında yazılır, projeyi oluşturmadan önce her sahneyi düzenleyebilirsin.</sub></td>
+</tr><tr>
+<td width="50%"><img src="docs/projeler.png" alt="Proje seçici"><br><sub>Proje seçici: kapak, sahne sayısı, süre; çöp kutusuyla proje silinir.</sub></td>
+<td></td>
 </tr></table>
 
 Üç sahne tarzı var: **Vektör** (2D karakterler, yazı animasyonları, ikonlar, grafikler), **3D** (yumuşak ışıklı "kil" görünümlü sahneler) ve **Piksel art**. Eski projelerdeki **harita**, **resim** ve **kart** sahneleri de çalışmaya devam eder.
@@ -30,6 +33,7 @@ Kısa animasyonlu bilgi videoları (YouTube Shorts, Reels, TikTok) için ücrets
 ## Yenilikler 1.5: yeni tasarım, koyu tema ve kendi penceresi
 
 - **Alet paneli tasarımı**: stüdyo bir cihaz gibi görünür. Sahneler cihazın tuşları, önizleme cihazın ekranı, zaman çizelgesi bir cetvel, "Video oluştur" büyük turuncu bir tuş. Yeni logo ve uygulama simgesi.
+- **Proje seçici ve silme**: projeler küçük kapak resmi, sahne sayısı, süre ve video sayısıyla listelenir. Çöp kutusu düğmesi projeyi sesleri ve videolarıyla birlikte bilgisayarından kalıcı olarak siler (önce onay sorar).
 - **Açık ve koyu tema**: sağ üstteki **Açık / Koyu** düğmesiyle seçilir ve hatırlanır. İlk açılışta bilgisayarının ayarına uyar.
 - **Kendi penceresi**: stüdyo tarayıcı sekmesi yerine sekmesiz, adres çubuksuz kendi penceresinde açılır. Pencereyi kapatınca stüdyo da kapanır; süren bir video işi varsa arka planda biter.
 - **Yazı tipleri programla gelir**: Hanken Grotesk ve Martian Mono (ikisi de açık lisanslı). Her bilgisayarda aynı görünür, internet gerekmez.

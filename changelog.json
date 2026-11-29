@@ -4,6 +4,8 @@
     "tarih": "2026-11-29",
     "tr": [
       "Yeni tasarım: stüdyo bir alet paneli gibi. Sahneler cihaz tuşları, önizleme cihazın ekranı, zaman çizelgesi cetvel. Yeni logo ve uygulama simgesi.",
+      "Yeni proje seçici: projeler küçük kapak resmi, sahne sayısı, süre, video sayısı ve tarihle listelenir; arama kutusu var.",
+      "Proje silme: proje listesindeki çöp kutusu düğmesi projeyi sahneleri, sesleri ve videolarıyla birlikte bilgisayardan kalıcı olarak siler (önce onay sorar).",
       "Açık ve koyu tema: sağ üstteki Açık / Koyu düğmesiyle seçilir ve hatırlanır; ilk açılışta bilgisayarının ayarına uyar.",
       "Stüdyo artık tarayıcı sekmesi yerine kendi penceresinde açılır. Pencereyi kapatınca stüdyo da kapanır; süren bir video işi varsa arka planda biter.",
       "Yazı tipleri programla birlikte gelir: Hanken Grotesk ve Martian Mono (açık lisanslı, internet gerekmez).",
@@ -11,6 +13,8 @@
     ],
     "en": [
       "New design: the studio looks like an instrument panel. Scenes are pads, the preview is the device's screen, the timeline is a ruler. New logo and app icon.",
+      "New project picker: projects are listed with a small cover, scene count, length, number of videos and date, with a search box.",
+      "Delete a project: the bin button in the project list permanently deletes the project from your computer, including its scenes, voices and videos (it asks first).",
       "Light and dark theme: pick it with the Light / Dark switch at the top right; the studio remembers it and first follows your computer's setting.",
       "The studio now opens in its own window instead of a browser tab. Closing the window closes the studio; a video that is being made finishes in the background.",
       "Fonts ship with the program: Hanken Grotesk and Martian Mono (open licence, no internet needed).",

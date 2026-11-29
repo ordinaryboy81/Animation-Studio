@@ -11,6 +11,9 @@ voice-over, translation, subtitles and the final video. Nothing is uploaded anyw
 <table><tr>
 <td width="50%"><img src="docs/screenshot-dark.png" alt="Dark theme"><br><sub>Dark theme: switch with Light / Dark at the top right.</sub></td>
 <td width="50%"><img src="docs/topic.png" alt="Video from a topic"><br><sub>Video from a topic: the draft is written on your computer; edit any scene before creating the project.</sub></td>
+</tr><tr>
+<td width="50%"><img src="docs/projects.png" alt="Project picker"><br><sub>Project picker: covers, scene count, length; delete a project with the bin button.</sub></td>
+<td></td>
 </tr></table>
 
 ## What it does
@@ -45,6 +48,8 @@ voice-over, translation, subtitles and the final video. Nothing is uploaded anyw
 - **An instrument-panel design** with a light and a dark theme: scenes are pads, the preview is the
   device's screen, the timeline is a ruler. The fonts (Hanken Grotesk and Martian Mono, both open
   licence) ship with the program, so it looks the same on every computer and needs no internet.
+- **Project picker**: projects are listed with a small cover, scene count, length and number of
+  videos. The bin button deletes a project from your computer, voices and videos included (it asks first).
 - **Interface in English and Turkish**, with a built-in guide.
 - **Updates itself**: when you open the studio it checks this repository. If a newer version is
   there, it asks you, downloads it and restarts. Your projects, voices and settings are kept.
