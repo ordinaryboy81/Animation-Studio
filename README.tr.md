@@ -18,6 +18,26 @@ Kısa animasyonlu bilgi videoları (YouTube Shorts, Reels, TikTok) için ücrets
 
 ---
 
+## Sistem gereksinimleri
+
+Stüdyonun kendisi (önizleme, sahneler, video çizme) her güncel bilgisayarda çalışır. Yapay zekâ bölümleri de senin bilgisayarında çalıştığı için bellek ve Windows'ta tercihen NVIDIA ekran kartı ister.
+
+| Bölüm | Windows (10/11, 64 bit) | Mac (macOS 11+) | Disk |
+| --- | --- | --- | --- |
+| Stüdyo, önizleme, video çizme | 8 GB bellek | 8 GB bellek, Apple Silicon ya da Intel | ~1 GB |
+| Chatterbox seslendirme + Whisper kontrolü | 6 GB ya da daha fazla belleği olan NVIDIA önerilir; yoksa işlemciyle çok yavaş çalışır | Apple Silicon, en az 8 GB, önerilen 16 GB. Intel Mac'te çalışmaz | ~12 GB |
+| Çeviri ve Konudan video (Qwen3-4B) | 8 GB ya da daha fazla belleği olan NVIDIA | Apple Silicon, 16 GB ya da daha fazla | ~8 GB |
+| VoxCPM2 / Ahenk seslendirme | 8 GB ya da daha fazla belleği olan NVIDIA | Deneysel, çalışmayabilir; 24 GB ya da daha fazla | ~12 GB |
+| Müzik üretici (ACE-Step) | 8 GB ya da daha fazla belleği olan NVIDIA | Apple Silicon, 16 GB ya da daha fazla | ~10 GB |
+
+**Her şey için önerilen:** NVIDIA RTX 3060 (12 GB) ya da daha iyi ekran kartı ve 16 GB bellekli bir Windows bilgisayar, ya da 24 GB bellekli Apple Silicon Mac. Hepsi kurulunca yaklaşık 42 GB yer kaplar.
+
+- **Stüdyo, yapay zekâ bölümlerini kurmadan önce bilgisayarını kontrol eder** (bellek, ekran kartı, boş disk) ve çok yavaş çalışacak ya da hiç çalışmayacaksa uyarır. Yine de kurabilirsin.
+- **MacBook Air**'in fanı yoktur: uzun işler (seslendirme, müzik, video çizme) ısındıkça yavaşlar. 8 GB'lık Air'de stüdyo ve Chatterbox çalışır, çeviri ve müzik üretici çalışmaz.
+- Yapay zekâ bölümleri olmadan da stüdyoyu kullanabilirsin: başka yerde hazırlanmış sesleri yükle, kendi müziğini seç.
+
+---
+
 ## 1. Kurulum (Windows, tek seferlik, ~10 dakika)
 
 **En kolayı:** [Releases](../../releases) sayfasından `Animation-Studio-Setup-x.y.z-x64.exe` dosyasını indirip çalıştır (Mac için `macOS.zip`). Windows "bilgisayarınız korundu" derse **Ek bilgi → Yine de çalıştır**. Masaüstündeki **Animation Studio** simgesiyle aç; ilk açılış gerekli paketleri kendisi indirir. Aşağıdaki adımlar sadece kaynak koddan çalıştırmak isteyenler için.

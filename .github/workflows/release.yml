@@ -61,6 +61,15 @@ jobs:
                 "if macOS blocks the first start, open System Settings → Privacy & Security and choose Open Anyway." % surum)
           print()
           print("Already installed 1.2.0 or later? The studio updates itself; you don't need these files.")
+          print()
+          print("> [!WARNING]")
+          print("> **System requirements.** The studio itself runs on any recent computer (8 GB memory). The AI parts need more:")
+          print("> - **Chatterbox voice-over:** NVIDIA graphics card with 6 GB+ on Windows (without one it is very slow), or an Apple-silicon Mac (16 GB recommended). Not on Intel Macs.")
+          print("> - **Translation, Video from a topic, music generator:** NVIDIA with 8 GB+, or an Apple-silicon Mac with 16 GB+.")
+          print("> - **VoxCPM2 / Ahenk:** NVIDIA with 8 GB+. Experimental on Mac.")
+          print("> - **Disk:** about 42 GB with every AI part installed. A MacBook Air (no fan) gets slower on long jobs.")
+          print(">")
+          print("> The studio checks your computer and warns you before installing a part that is likely to be too slow. Full table: [System requirements](https://github.com/${{ github.repository }}#system-requirements).")
           PY
 
       - name: Publish release

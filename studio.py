@@ -149,6 +149,67 @@ def proje_bilgileri():
     return liste
 
 
+DONANIM = {}
+
+
+def donanim():
+    """Bilgisayarın belleği, ekran kartı ve boş diski; ağır yapay zekâ bölümleri için uygunluk."""
+    if DONANIM:
+        d = dict(DONANIM)
+    else:
+        import platform
+        d = {"os": sys.platform, "arch": platform.machine().lower(), "ram": 0.0, "nvidia": None}
+        try:
+            if os.name == "nt":
+                import ctypes
+                class M(ctypes.Structure):
+                    _fields_ = [("l", ctypes.c_ulong), ("y", ctypes.c_ulong), ("t", ctypes.c_ulonglong), ("a", ctypes.c_ulonglong),
+                                ("tp", ctypes.c_ulonglong), ("ap", ctypes.c_ulonglong), ("tv", ctypes.c_ulonglong), ("av", ctypes.c_ulonglong),
+                                ("e", ctypes.c_ulonglong)]
+                m = M(); m.l = ctypes.sizeof(M); ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m)); d["ram"] = m.t / 2**30
+            elif sys.platform == "darwin":
+                d["ram"] = int(subprocess.run(["sysctl", "-n", "hw.memsize"], capture_output=True, text=True, timeout=5).stdout) / 2**30
+            else:
+                with open("/proc/meminfo") as f:
+                    d["ram"] = int(f.readline().split()[1]) / 2**20
+        except Exception:
+            pass
+        try:
+            r = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total", "--format=csv,noheader,nounits"], capture_output=True,
+                               text=True, timeout=8, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            if r.returncode == 0 and r.stdout.strip():
+                ad, mb = r.stdout.strip().splitlines()[0].rsplit(",", 1)
+                d["nvidia"] = {"ad": ad.strip(), "vram": round(int(mb) / 1024, 1)}
+        except Exception:
+            pass
+        d["ram"] = round(d["ram"], 1)
+        DONANIM.update(d)
+    try:
+        d["disk"] = round(shutil.disk_usage(KOK).free / 2**30, 1)
+    except OSError:
+        d["disk"] = None
+    vram = (d["nvidia"] or {}).get("vram", 0)
+    apple = d["os"] == "darwin" and d["arch"] in ("arm64", "aarch64")
+    intel_mac = d["os"] == "darwin" and not apple
+    ram = d["ram"] or 0
+    def karar(gpu_gb, mac_ram, disk_gb, mac_deneysel=False):
+        if intel_mac:
+            return "hayir"
+        if d["disk"] is not None and d["disk"] < disk_gb + 3:
+            return "disk"
+        if vram >= gpu_gb:
+            return "iyi"
+        if apple:
+            if ram >= mac_ram:
+                return "deneysel" if mac_deneysel else "iyi"
+            return "az"
+        return "yavas"     # NVIDIA yok: işlemciyle çalışır, çok yavaş
+    d["uygun"] = {"chatterbox": karar(6, 8, 10), "ceviri": karar(8, 16, 8), "vox": karar(8, 24, 12, mac_deneysel=True),
+                  "muzik": karar(8, 16, 10)}
+    d["apple"] = apple
+    return d
+
+
 def proje_sil(ad):
     """Projeyi klasörüyle birlikte (sahneler, sesler, videolar) bilgisayardan kalıcı olarak siler."""
     k = proje_klasoru(ad)
@@ -762,6 +823,8 @@ class Isleyici(BaseHTTPRequestHandler):
                 return self.dosya_gonder(yol)
             if u.path == "/api/storyboard":
                 return self.gonder(200, storyboard_oku(q["ad"]))
+            if u.path == "/api/donanim":
+                return self.gonder(200, donanim())
             if u.path == "/api/projeler":
                 if q.get("ayrinti"):
                     return self.gonder(200, {"projeler": projeler(), "bilgi": proje_bilgileri()})
@@ -1216,6 +1279,7 @@ const $=s=>document.querySelector(s);
 // Arayüz Türkçe yazılır; İngilizce seçiliyken ekrandaki yazılar aşağıdaki sözlükle çevrilir.
 let DIL=localStorage.getItem('dil')||((navigator.language||'tr').toLowerCase().startsWith('tr')?'tr':'en');
 const EN={
+'Chatterbox güncellensin mi?\n\nYeni sürüm ayrı bir klasöre kurulup test edilir, sonra eskisiyle yer değiştirir. Bir sorun olursa "Önceki sürüm" ile geri dönebilirsin. Birkaç dakika sürer.':'Update Chatterbox?\n\nThe new version is installed into a separate folder and tested, then swapped with the old one. If something goes wrong you can go back with "Previous version". It takes a few minutes.','Chatterbox kurulsun mu?\n\n• ~10 GB disk alanı (program + model)\n• İlk kurulum internet hızına göre 15-30 dk sürer\n• Stüdyonun kendi Python\'una dokunmaz, ayrı bir ortama kurulur\n\nKurulum sürerken stüdyoyu kapatma.':'Install Chatterbox?\n\n• ~10 GB of disk space (program + model)\n• The first install takes 15–30 min depending on your internet speed\n• It doesn\'t touch the studio\'s own Python; it goes into a separate environment\n\nDon\'t close the studio while it installs.','VoxCPM güncellensin mi?\n\nYeni sürüm ayrı bir klasöre kurulup test edilir, sonra eskisiyle yer değiştirir. Sorun olursa "Önceki sürüm" ile geri dönersin.':'Update VoxCPM?\n\nThe new version is installed into a separate folder and tested, then swapped with the old one. If something goes wrong you can go back with "Previous version".','VoxCPM2 + Ahenk kurulsun mu?\n\n• Akıcı Türkçe (Ahenk), 30 dil, tarifle ses tasarlama ve ses kopyalama\n• ~12 GB disk alanı (program + modeller)\n• İlk kurulum 15-30 dk; modeller ilk seslendirmede iner\n• Chatterbox\'a ve stüdyonun Python\'una dokunmaz, ayrı bir ortama kurulur':'Install VoxCPM2 + Ahenk?\n\n• Fluent Turkish (Ahenk), 30 languages, voice design from a description and voice cloning\n• ~12 GB of disk space (program + models)\n• The first install takes 15–30 min; the models download on the first voice-over\n• It doesn\'t touch Chatterbox or the studio\'s Python; it goes into a separate environment','Müzik üretici güncellensin mi? Yeni sürüm ayrı kurulup test edilir; sorun olursa "Önceki sürüm" ile geri dönersin.':'Update the music generator? The new version is installed separately and tested; if something goes wrong you can go back with "Previous version".','ACE-Step müzik üretici kurulsun mu?\n\n• ~10 GB disk alanı (program + modeller)\n• İlk kurulum 15-30 dk, modeller ilk üretimde iner\n• Stüdyonun Python\'una dokunmaz, ayrı bir ortama kurulur':'Install the ACE-Step music generator?\n\n• ~10 GB of disk space (program + models)\n• The first install takes 15–30 min; the models download on the first track\n• It doesn\'t touch the studio\'s Python; it goes into a separate environment',
 "sn":"s",
 "Açık":"Light","Koyu":"Dark","Görünüm":"Appearance",
 "Projedeki müzikler":"Music in this project","Bunu kullan":"Use this","Sil":"Delete","Müzik silindi":"Music deleted","✓ seçili":"✓ selected","yeni":"new","Bu müziği projeden sil":"Delete this music from the project",
@@ -1413,6 +1477,7 @@ function cevPanel(){ const kay=localStorage.getItem('cevKaynak'); const kaynak=P
   ${diger.length?`<select onchange="if(this.value){CEV_YENI.push(this.value);anlCiz()}"><option value="">+ dil ekle</option>${diger.map(x=>`<option value="${x}">${CEV_DILLER[x]} (${x})</option>`).join('')}</select>`:''}
   <label class="ipucu" title="İşaretli değilse sadece eksik çeviriler yapılır; senin düzelttiklerin korunur"><input type="checkbox" id="cevHepsi">Önceki çevirileri yenile</label>
   <span class="bosluk"></span><button class="btn kucuk ana" id="cevGit" onclick="cevBaslat()">Çevirmeye başla</button>
+  ${donanimUyari('ceviri')?`<div class="uyari" style="flex-basis:100%;white-space:pre-line">${kac(donanimUyari('ceviri'))}</div>`:''}
   <div class="ipucu" style="flex-basis:100%">Seslendirme metinleri ve ekrandaki yazılar bilgisayarında çevrilir (ilk seferde ~8 GB model iner). Senaryoda zaten yazılı olan diller değişmez. Çeviriden sonra o dilde Eksikleri üret.</div></div>` }
 async function cevBaslat(){ const hedefler=[...document.querySelectorAll('.cevHedef:checked')].map(e=>e.value);
  const o=await api('/api/tts/cevir',{ad:AD,kaynak:$('#cevKaynak').value,hedefler,hepsi:$('#cevHepsi').checked}); if(o.hata)return bildir(o.hata,1);
@@ -1729,8 +1794,21 @@ function ttsAyarHtml(){ const a=TTS_D.ayar, L=TTS_D.sesler||[];
   <label style="display:flex;gap:8px;align-items:center;margin:2px 0 10px;font-size:13px"><input type="checkbox" id="aTekrar" ${a.otomatik_tekrar!==false?'checked':''}> Kelime atlanmışsa bir kez otomatik yeniden üret</label>
   ${TTS_D.modeller.length?`<label class="kay"><span>Model</span><select id="aModel">${TTS_D.modeller.map(m=>`<option ${m==a.model?'selected':''}>${m}</option>`).join('')}</select><span class="ipucu">En yenisi önerilir</span></label>`:''}
   <button class="btn kucuk" onclick="ttsAyarKaydet()">Ayarları kaydet</button></div></div>` }
+
+let DONANIM=null; api('/api/donanim').then(d=>DONANIM=d).catch(()=>{});
+const GEREK={chatterbox:{ad:'Chatterbox',gpu:6,mac:8,disk:10},ceviri:{ad:DIL==='tr'?'Çeviri ve Konudan video (Qwen3-4B)':'Translation and Video from a topic (Qwen3-4B)',gpu:8,mac:16,disk:8},vox:{ad:'VoxCPM2 / Ahenk',gpu:8,mac:24,disk:12},muzik:{ad:DIL==='tr'?'Müzik üretici (ACE-Step)':'Music generator (ACE-Step)',gpu:8,mac:16,disk:10}};
+function donanimUyari(k){ const d=DONANIM; if(!d||!d.uygun)return ''; const u=d.uygun[k], g=GEREK[k], tr=DIL==='tr'; if(!u||u==='iyi')return '';
+ const bil=tr?`Bu bilgisayar: ${d.ram} GB bellek${d.nvidia?`, ${d.nvidia.ad} (${d.nvidia.vram} GB)`:(d.apple?', Apple Silicon':', NVIDIA ekran kartı yok')}${d.disk!=null?`, ${d.disk} GB boş disk`:''}.`
+  :`This computer: ${d.ram} GB memory${d.nvidia?`, ${d.nvidia.ad} (${d.nvidia.vram} GB)`:(d.apple?', Apple silicon':', no NVIDIA graphics card')}${d.disk!=null?`, ${d.disk} GB free disk`:''}.`;
+ const m={disk:tr?`Disk alanı yetmeyebilir: ${g.ad} için ~${g.disk} GB gerekiyor.`:`There may not be enough disk space: ${g.ad} needs about ${g.disk} GB.`,
+  hayir:tr?`${g.ad}, Intel işlemcili Mac'lerde çalışmaz.`:`${g.ad} does not run on Intel Macs.`,
+  az:tr?`${g.ad} için en az ${g.mac} GB bellek önerilir. Bu bilgisayarda çok yavaş çalışabilir ya da hiç çalışmayabilir.`:`${g.ad} needs at least ${g.mac} GB of memory. On this computer it may be very slow or may not run at all.`,
+  yavas:tr?`${g.ad}, ${g.gpu} GB ya da daha fazla belleği olan bir NVIDIA ekran kartıyla çalışmak için yapıldı. Bu bilgisayarda işlemciyle çalışır ve çok yavaş olur.`:`${g.ad} is made for an NVIDIA graphics card with ${g.gpu} GB or more. On this computer it runs on the processor and will be very slow.`,
+  deneysel:tr?`${g.ad} NVIDIA ekran kartları için yapıldı; Mac'te deneysel. Çalışmayabilir ya da çok yavaş olabilir.`:`${g.ad} is made for NVIDIA graphics cards; on a Mac it is experimental. It may not work, or may be very slow.`}[u]||'';
+ return m?('⚠ '+m+'\n'+bil):'' }
+function uyariliOnay(k,metin){ const u=donanimUyari(k); if(!u)return confirm(metin); return confirm(u+'\n\n'+(DIL==='tr'?'Yine de devam edilsin mi?':'Continue anyway?')+'\n\n────────\n\n'+cev(metin)) }
 async function ttsKur(guncelle){
- if(!confirm(guncelle?'Chatterbox güncellensin mi?\n\nYeni sürüm ayrı bir klasöre kurulup test edilir, sonra eskisiyle yer değiştirir. Bir sorun olursa "Önceki sürüm" ile geri dönebilirsin. Birkaç dakika sürer.'
+ if(!(guncelle?confirm:m=>uyariliOnay('chatterbox',m))(guncelle?'Chatterbox güncellensin mi?\n\nYeni sürüm ayrı bir klasöre kurulup test edilir, sonra eskisiyle yer değiştirir. Bir sorun olursa "Önceki sürüm" ile geri dönebilirsin. Birkaç dakika sürer.'
   :'Chatterbox kurulsun mu?\n\n• ~10 GB disk alanı (program + model)\n• İlk kurulum internet hızına göre 15-30 dk sürer\n• Stüdyonun kendi Python\'una dokunmaz, ayrı bir ortama kurulur\n\nKurulum sürerken stüdyoyu kapatma.'))return;
  const o=await api('/api/tts/kur',{}); if(o.hata)return bildir(o.hata,1); TTS_YENI=null; ttsIzle()}
 async function ttsUret(h){ await METIN_KAYIT; if(h==='hepsi'&&!confirm('Bu dildeki tüm sahne sesleri (elle yüklediklerin dahil) Chatterbox ile yeniden üretilecek. Devam?'))return;
@@ -1775,7 +1853,7 @@ async function motorSec(m){ if(m!=='chatterbox'&&!(TTS_D.vox&&TTS_D.vox.kurulu))
  const o=await api('/api/tts/ayar',{motor:m}); if(o.hata)return bildir(o.hata,1);
  bildir(m==='ahenk'?'Ahenk seçildi: Türkçe sahneler Ahenk ile, diğer diller VoxCPM2 ile seslendirilir.':MOTOR_AD[m]+' seçildi. Yeni üretimlerde kullanılacak.'); await ttsDurum(); if(ANL_ACIK)anlCiz() }
 async function voxKur(guncelle){
- if(!confirm(guncelle?'VoxCPM güncellensin mi?\n\nYeni sürüm ayrı bir klasöre kurulup test edilir, sonra eskisiyle yer değiştirir. Sorun olursa "Önceki sürüm" ile geri dönersin.'
+ if(!(guncelle?confirm:m=>uyariliOnay('vox',m))(guncelle?'VoxCPM güncellensin mi?\n\nYeni sürüm ayrı bir klasöre kurulup test edilir, sonra eskisiyle yer değiştirir. Sorun olursa "Önceki sürüm" ile geri dönersin.'
   :'VoxCPM2 + Ahenk kurulsun mu?\n\n• Akıcı Türkçe (Ahenk), 30 dil, tarifle ses tasarlama ve ses kopyalama\n• ~12 GB disk alanı (program + modeller)\n• İlk kurulum 15-30 dk; modeller ilk seslendirmede iner\n• Chatterbox\'a ve stüdyonun Python\'una dokunmaz, ayrı bir ortama kurulur'))return;
  const o=await api('/api/tts/vox_kur',{}); if(o.hata)return bildir(o.hata,1); ttsIzle()}
 async function voxGeri(){ if(!confirm('Bir önceki VoxCPM sürümüne dönülsün mü? (Tekrar basarsan yeni sürüme geri gelir.)'))return;
@@ -1844,7 +1922,7 @@ async function muzikSil(f){ if(!confirm(`"${f}" silinsin mi? Bu işlem geri alı
  const secili=$('#muzik').value===f; await muzikListeYenile(); if(secili){ $('#muzik').value=''; $('#muzik').onchange() }
  bildir('Müzik silindi') }
 async function muzikKurBas(guncelle){
- if(!confirm(guncelle?'Müzik üretici güncellensin mi? Yeni sürüm ayrı kurulup test edilir; sorun olursa "Önceki sürüm" ile geri dönersin.'
+ if(!(guncelle?confirm:m=>uyariliOnay('muzik',m))(guncelle?'Müzik üretici güncellensin mi? Yeni sürüm ayrı kurulup test edilir; sorun olursa "Önceki sürüm" ile geri dönersin.'
   :'ACE-Step müzik üretici kurulsun mu?\n\n• ~10 GB disk alanı (program + modeller)\n• İlk kurulum 15-30 dk, modeller ilk üretimde iner\n• Stüdyonun Python\'una dokunmaz, ayrı bir ortama kurulur'))return;
  const o=await api('/api/muzik/kur',{}); if(o.hata)return bildir(o.hata,1); muzikIzle()}
 async function muzikGeri(){ if(!confirm('Müzik üreticinin bir önceki sürümüne dönülsün mü?'))return;
@@ -1885,6 +1963,7 @@ function kvCiz(){ const B=KV.bilgi, f=KV.form, d=TTS_D, is=d&&d.is, mesgul=!!(is
  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
   ${modelVar?`<button class="btn ana" onclick="kvTaslak()" ${mesgul?'disabled':''}>${KV.taslak?'Taslağı yeniden çıkar':'Taslak çıkar'}</button>`:''}
   <button class="btn" onclick="kvBos()" ${mesgul?'disabled':''} title="Dil modelini kullanmadan, beş sahnelik boş bir taslakla başla; metinleri kendin yaz">Boş taslakla başla</button>
+  ${modelVar&&donanimUyari('ceviri')?`<span class="uyari" style="flex-basis:100%;white-space:pre-line">${kac(donanimUyari('ceviri'))}</span>`:''}
   ${modelVar?'':`<span class="uyari">Taslağı yazan dil modeli Chatterbox'ın ortamında çalışır: önce Seslendirme → Chatterbox'u kur. O zamana kadar boş taslakla başlayabilirsin.</span>`}</div>
  <div id="kvDurum">${kvDurumHtml()}</div>`;
  if(KV.taslak&&!mesgul){ const S=KV.taslak.sahneler;

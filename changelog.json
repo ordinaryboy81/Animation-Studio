@@ -9,7 +9,8 @@
       "Açık ve koyu tema: sağ üstteki Açık / Koyu düğmesiyle seçilir ve hatırlanır; ilk açılışta bilgisayarının ayarına uyar.",
       "Stüdyo artık tarayıcı sekmesi yerine kendi penceresinde açılır. Pencereyi kapatınca stüdyo da kapanır; süren bir video işi varsa arka planda biter.",
       "Yazı tipleri programla birlikte gelir: Hanken Grotesk ve Martian Mono (açık lisanslı, internet gerekmez).",
-      "Konudan video: örnekler seçtiğin dilde görünür; İngilizce arayüzde kelime sayacı ve ikon adları da İngilizce."
+      "Konudan video: örnekler seçtiğin dilde görünür; İngilizce arayüzde kelime sayacı ve ikon adları da İngilizce.",
+      "Donanım kontrolü: Chatterbox, VoxCPM veya müzik üretici kurulmadan önce stüdyo bilgisayarın belleğine, ekran kartına ve boş diskine bakar; çok yavaş çalışacaksa ya da hiç çalışmayacaksa uyarır. Çeviri ve Konudan video pencerelerinde de aynı uyarı görünür."
     ],
     "en": [
       "New design: the studio looks like an instrument panel. Scenes are pads, the preview is the device's screen, the timeline is a ruler. New logo and app icon.",
@@ -18,7 +19,8 @@
       "Light and dark theme: pick it with the Light / Dark switch at the top right; the studio remembers it and first follows your computer's setting.",
       "The studio now opens in its own window instead of a browser tab. Closing the window closes the studio; a video that is being made finishes in the background.",
       "Fonts ship with the program: Hanken Grotesk and Martian Mono (open licence, no internet needed).",
-      "Video from a topic: the examples appear in the language you pick; in the English interface the word counter and icon names are English too."
+      "Video from a topic: the examples appear in the language you pick; in the English interface the word counter and icon names are English too.",
+      "Hardware check: before installing Chatterbox, VoxCPM or the music generator, the studio looks at your computer's memory, graphics card and free disk, and warns you if it is likely to be very slow or not to run. Translation and Video from a topic show the same warning."
     ]
   },
   {

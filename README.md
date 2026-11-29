@@ -82,8 +82,31 @@ does not (PyTorch no longer ships Intel macOS builds). You can still upload audi
 | Whisper | first voice-over check | about 1.6 GB |
 | Translation model | first translation | about 8 GB |
 
-Voice-over, Whisper and translation run best with an NVIDIA graphics card (8 GB or more) or an
-Apple-silicon Mac. Everything except those three works on any recent computer.
+Everything together takes about 42 GB. See [System requirements](#system-requirements) for which
+computer each part needs.
+
+## System requirements
+
+The studio itself (preview, scenes, making the video) runs on any recent computer. The AI parts run
+on your own computer too, so they need memory and, on Windows, ideally an NVIDIA graphics card.
+
+| Part | Windows (10/11, 64-bit) | Mac (macOS 11+) | Disk |
+| --- | --- | --- | --- |
+| Studio, preview, video rendering | 8 GB memory | 8 GB memory, Apple silicon or Intel | ~1 GB |
+| Chatterbox voice-over + Whisper check | NVIDIA with 6 GB or more recommended; without one it runs on the processor and is very slow | Apple silicon, 8 GB minimum, 16 GB recommended. Not on Intel Macs | ~12 GB |
+| Translation and Video from a topic (Qwen3-4B) | NVIDIA with 8 GB or more | Apple silicon, 16 GB or more | ~8 GB |
+| VoxCPM2 / Ahenk voice-over | NVIDIA with 8 GB or more | Experimental: may not work; 24 GB or more | ~12 GB |
+| Music generator (ACE-Step) | NVIDIA with 8 GB or more | Apple silicon, 16 GB or more | ~10 GB |
+
+**Recommended for everything:** Windows with an NVIDIA RTX 3060 (12 GB) or better and 16 GB of
+memory, or an Apple-silicon Mac with 24 GB of memory.
+
+- **Before installing an AI part, the studio checks your computer** (memory, graphics card, free
+  disk) and warns you if it is likely to be very slow or not to run. You can still install it.
+- **MacBook Air** has no fan: long jobs (voice-over, music, rendering) get slower as it warms up.
+  An 8 GB Air runs the studio and Chatterbox, but not translation or the music generator.
+- Without the AI parts you can still use the studio: upload voice-overs made elsewhere and pick
+  your own music.
 
 ## How you use it
 
