@@ -1,5 +1,15 @@
 [
   {
+    "surum": "1.5.2",
+    "tarih": "2026-11-29",
+    "tr": [
+      "Koyu tema: sağ üstteki Açık / Koyu düğmesiyle seçilir ve hatırlanır. İlk açılışta bilgisayarının ayarına uyar."
+    ],
+    "en": [
+      "Dark theme: pick it with the Light / Dark switch at the top right; the studio remembers it. On first start it follows your computer's setting."
+    ]
+  },
+  {
     "surum": "1.5.1",
     "tarih": "2026-11-29",
     "tr": [
