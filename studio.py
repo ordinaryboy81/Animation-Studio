@@ -1731,6 +1731,8 @@ async function muzikUret(){ if(projeYok())return; const tarif=$('#mzTarif').valu
  const o=await api('/api/muzik/uret',{ad:AD,tarif,sure:+$('#mzSure').value,adet:+$('#mzAdet').value,sozler:soz,dil:(P&&P.diller&&P.diller[0])||'en'}); if(o.hata)return bildir(o.hata,1); muzikIzle()}
 // --- Konudan video: bilgisayardaki dil modeli storyboard'u yazar, sahneler hazır şablonlardan kurulur
 let KV={bilgi:null,taslak:null,ad:'',form:{konu:'',sure:45,dil:'',cagri:'',notlar:'',tema:'gece'}};
+const KV_ORNEK={"tr": ["Bal neden hiç bozulmaz?", "Her gün bir merak için takip et", "esprili, çocuklar için", "Arı kanatlarıyla balın üstünü yelpazeleyip suyunu buharlaştırıyor"], "en": ["Why does honey never spoil?", "Follow for a new curious fact every day", "playful, for kids", "A bee fans the honey with its wings and the water evaporates"], "pl": ["Dlaczego miód nigdy się nie psuje?", "Obserwuj, by codziennie poznać nową ciekawostkę", "z humorem, dla dzieci", "Pszczoła wachluje miód skrzydłami, a woda paruje"], "de": ["Warum wird Honig nie schlecht?", "Folge uns für eine neue Kuriosität jeden Tag", "humorvoll, für Kinder", "Eine Biene fächelt den Honig mit ihren Flügeln, das Wasser verdunstet"], "es": ["¿Por qué la miel nunca se echa a perder?", "Síguenos para una curiosidad nueva cada día", "divertido, para niños", "Una abeja abanica la miel con sus alas y el agua se evapora"], "fr": ["Pourquoi le miel ne se gâte-t-il jamais ?", "Abonne-toi pour une nouvelle curiosité chaque jour", "drôle, pour les enfants", "Une abeille évente le miel avec ses ailes et l’eau s’évapore"], "pt": ["Por que o mel nunca estraga?", "Siga para uma curiosidade nova todo dia", "divertido, para crianças", "Uma abelha abana o mel com as asas e a água evapora"]};
+function kvOrn(i){ const o=KV_ORNEK[(KV.form&&KV.form.dil)||'tr']||KV_ORNEK.en; return (DIL==='tr'?'örn: ':'e.g. ')+o[i] }
 const KV_DILLER=[['tr','Türkçe'],['en','English'],['pl','Polski'],['de','Deutsch'],['es','Español'],['fr','Français'],['pt','Português']];
 const kvSlug=s=>String(s||'').toLowerCase().replace(/[çğıöşü]/g,c=>({'ç':'c','ğ':'g','ı':'i','ö':'o','ş':'s','ü':'u'}[c])).replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40).replace(/-+$/,'');
 async function konudanVideo(){ durdurOyna(); ANL_ACIK=false;
@@ -1747,11 +1749,11 @@ function kvCiz(){ const B=KV.bilgi, f=KV.form, d=TTS_D, is=d&&d.is, mesgul=!!(is
   <div class="adim"><b><i>2</i>Taslağı düzelt</b>Bilgisayarındaki dil modeli storyboard'u ve seslendirme metnini yazar (1-3 dk, internetsiz). Her sahne hazır bir şablondur: yazıyı, şablonu, süreyi değiştirebilirsin.</div>
   <div class="adim"><b><i>3</i>Projeyi oluştur</b>Sahneler kanalının renkleriyle kurulur, geçişler ve ses efektleri hazır gelir. Sonra ▶ ile önizle, Seslendirme'den sesleri üret.</div></div>
  <div class="form">
-  <label class="f genis">Videonun konusu<input id="kvKonu" value="${kac(f.konu)}" placeholder="örn: Bal neden hiç bozulmaz?" oninput="KV.form.konu=this.value" onkeydown="if(event.key==='Enter')kvTaslak()" ${mesgul?'disabled':''}></label>
+  <label class="f genis">Videonun konusu<input id="kvKonu" value="${kac(f.konu)}" placeholder="${kac(kvOrn(0))}" oninput="KV.form.konu=this.value" onkeydown="if(event.key==='Enter')kvTaslak()" ${mesgul?'disabled':''}></label>
   <label class="f">Süre<select onchange="KV.form.sure=+this.value">${kvSecenek([[30,'30 sn'],[45,'45 sn'],[60,'1 dk'],[90,'1,5 dk']],f.sure)}</select></label>
-  <label class="f">Dil (seslendirme ve ekran yazıları)<select onchange="KV.form.dil=this.value">${kvSecenek(KV_DILLER,f.dil)}</select></label>
-  <label class="f genis">Sondaki çağrı<input value="${kac(f.cagri)}" placeholder="örn: Her gün bir merak için takip et" oninput="KV.form.cagri=this.value"></label>
-  <label class="f genis">Notlar (isteğe bağlı)<textarea rows="2" placeholder="Mutlaka geçmesini istediğin bilgiler, kaynak, ton (örn: esprili, çocuklar için)" oninput="KV.form.notlar=this.value">${kac(f.notlar)}</textarea></label>
+  <label class="f">Dil (seslendirme ve ekran yazıları)<select onchange="KV.form.dil=this.value;kvCiz()">${kvSecenek(KV_DILLER,f.dil)}</select></label>
+  <label class="f genis">Sondaki çağrı<input value="${kac(f.cagri)}" placeholder="${kac(kvOrn(1))}" oninput="KV.form.cagri=this.value"></label>
+  <label class="f genis">Notlar (isteğe bağlı)<textarea rows="2" placeholder="${kac((DIL==='tr'?'Mutlaka geçmesini istediğin bilgiler, kaynak, ton':'Facts that must be included, sources, tone')+' ('+kvOrn(2)+')')}" oninput="KV.form.notlar=this.value">${kac(f.notlar)}</textarea></label>
   <div class="f genis"><span class="ipucu">Renk teması</span><div class="temalar">${B?Object.entries(B.temalar).map(([k,t])=>`<label class="tema"><input type="radio" name="kvTema" value="${k}" ${k===f.tema?'checked':''} onchange="KV.form.tema=this.value"><span class="r">${t.arkalar.slice(0,4).map(a=>`<i style="background:${a[1]}"></i>`).join('')}<i style="background:${t.vurgu}"></i></span>${kac(t.ad[DIL]||t.ad.tr)}</label>`).join(''):''}</div></div>
  </div>
  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
@@ -1798,7 +1800,7 @@ function kvKart(s,i,sb){ const t=sb[s.sablon]||{alanlar:[],aciklama:{}}, S=KV.ta
    <textarea rows="2" data-y="${i}|anlatim" oninput="kvSet(this)" placeholder="Anlatıcının bu sahnede söyleyeceği cümle">${kac(s.anlatim||'')}</textarea></label>
   <label class="onay" style="margin:0"><input type="checkbox" ${oz?'checked':''} onchange="KV.taslak.sahneler[${i}]._oz=this.checked;if(!this.checked)KV.taslak.sahneler[${i}].ozel='';kvCiz()">
    <span><b>Bu sahneyi Claude'a özel çizdir</b>Şablonun yetmediği, özel bir animasyon isteyen sahneler için. Sahne şimdilik şablonla yer tutar; Claude'a "özel sahneleri yaz" demen yeter.</span></label>
-  ${oz?`<input data-y="${i}|ozel" value="${kac(s.ozel||'')}" oninput="kvSet(this)" placeholder="Nasıl bir animasyon? örn: Arı kanatlarıyla balın üstünü yelpazeleyip suyunu buharlaştırıyor">`:''}
+  ${oz?`<input data-y="${i}|ozel" value="${kac(s.ozel||'')}" oninput="kvSet(this)" placeholder="${kac((DIL==='tr'?'Nasıl bir animasyon? ':'What kind of animation? ')+kvOrn(3))}">`:''}
  </div>` }
 function kvSet(el){ const [i,...yol]=el.dataset.y.split('|'), s=KV.taslak.sahneler[+i]; let v=el.value;
  if(el.dataset.t==='liste') v=v.split('\n').map(x=>x.trim()).filter(Boolean);

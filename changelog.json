@@ -1,5 +1,15 @@
 [
   {
+    "surum": "1.5.3",
+    "tarih": "2026-11-29",
+    "tr": [
+      "Konudan video: konu, çağrı ve not örnekleri artık seçtiğin dilde görünür (Türkçe, İngilizce, Lehçe, Almanca, İspanyolca, Fransızca, Portekizce)."
+    ],
+    "en": [
+      "Video from a topic: the example topic, call to action and notes now appear in the language you pick (Turkish, English, Polish, German, Spanish, French, Portuguese)."
+    ]
+  },
+  {
     "surum": "1.5.2",
     "tarih": "2026-11-29",
     "tr": [
