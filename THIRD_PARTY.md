@@ -7,7 +7,7 @@ It uses the following components, each under its own license.
 
 | Component | Where | License |
 | --- | --- | --- |
-| Hanken Grotesk (interface font) | `fonts/ui/` | SIL Open Font License 1.1 |
+| Hanken Grotesk and Martian Mono (interface fonts) | `fonts/ui/` | SIL Open Font License 1.1 |
 | Nunito (font used inside videos and subtitles) | `engine/vector/fonts/` | SIL Open Font License 1.1 |
 | DejaVu fonts | `fonts/` | Bitstream Vera / DejaVu license |
 | Pixelify Sans (pixel-art titles) | `engine/pixel/fonts/` | SIL Open Font License 1.1 |

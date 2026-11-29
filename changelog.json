@@ -1,5 +1,19 @@
 [
   {
+    "surum": "1.5.1",
+    "tarih": "2026-11-29",
+    "tr": [
+      "Yeni tasarım: stüdyo bir alet paneli gibi. Milimetrik kâğıt zemin, tuş gibi butonlar, sahneler cihaz tuşları, önizleme cihazın ekranı, zaman çizelgesi cetvel.",
+      "Yeni logo ve uygulama simgesi.",
+      "Teknik etiketler için yeni yazı tipi: Martian Mono (açık lisanslı, programla birlikte gelir)."
+    ],
+    "en": [
+      "New design: the studio looks like an instrument panel. Grid-paper background, key-like buttons, scenes as pads, the preview as the device's screen, a ruler-style timeline.",
+      "New logo and app icon.",
+      "New font for technical labels: Martian Mono (open licence, ships with the program)."
+    ]
+  },
+  {
     "surum": "1.5.0",
     "tarih": "2026-11-29",
     "tr": [
