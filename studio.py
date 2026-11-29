@@ -1124,6 +1124,7 @@ const $=s=>document.querySelector(s);
 // Arayüz Türkçe yazılır; İngilizce seçiliyken ekrandaki yazılar aşağıdaki sözlükle çevrilir.
 let DIL=localStorage.getItem('dil')||((navigator.language||'tr').toLowerCase().startsWith('tr')?'tr':'en');
 const EN={
+"sn":"s",
 "Açık":"Light","Koyu":"Dark","Görünüm":"Appearance",
 "Projedeki müzikler":"Music in this project","Bunu kullan":"Use this","Sil":"Delete","Müzik silindi":"Music deleted","✓ seçili":"✓ selected","yeni":"new","Bu müziği projeden sil":"Delete this music from the project",
 "Kurulu sürüm. Tıkla: yeni sürüm var mı bak":"Installed version. Click to check for a new one",
@@ -1731,6 +1732,9 @@ async function muzikUret(){ if(projeYok())return; const tarif=$('#mzTarif').valu
  const o=await api('/api/muzik/uret',{ad:AD,tarif,sure:+$('#mzSure').value,adet:+$('#mzAdet').value,sozler:soz,dil:(P&&P.diller&&P.diller[0])||'en'}); if(o.hata)return bildir(o.hata,1); muzikIzle()}
 // --- Konudan video: bilgisayardaki dil modeli storyboard'u yazar, sahneler hazır şablonlardan kurulur
 let KV={bilgi:null,taslak:null,ad:'',form:{konu:'',sure:45,dil:'',cagri:'',notlar:'',tema:'gece'}};
+const IKON_AD={"kalp": {"tr": "kalp", "en": "heart"}, "yildiz": {"tr": "yıldız", "en": "star"}, "ev": {"tr": "ev", "en": "house"}, "insan": {"tr": "insan", "en": "person"}, "para": {"tr": "para", "en": "money"}, "saat": {"tr": "saat", "en": "clock"}, "telefon": {"tr": "telefon", "en": "phone"}, "dunya": {"tr": "dünya", "en": "world"}, "ampul": {"tr": "ampul", "en": "light bulb"}, "simsek": {"tr": "şimşek", "en": "lightning"}, "damla": {"tr": "damla", "en": "drop"}, "yaprak": {"tr": "yaprak", "en": "leaf"}, "ok": {"tr": "ok", "en": "arrow"}, "tik": {"tr": "tik", "en": "check mark"}, "carpi": {"tr": "çarpı", "en": "cross"}, "soru": {"tr": "soru işareti", "en": "question mark"}, "unlem": {"tr": "ünlem", "en": "exclamation mark"}, "konusma": {"tr": "konuşma balonu", "en": "speech bubble"}, "goz": {"tr": "göz", "en": "eye"}, "kilit": {"tr": "kilit", "en": "lock"}, "takvim": {"tr": "takvim", "en": "calendar"}, "grafik": {"tr": "grafik", "en": "chart"}, "ates": {"tr": "ateş", "en": "fire"}, "ay": {"tr": "ay", "en": "moon"}, "gunes": {"tr": "güneş", "en": "sun"}, "bulut": {"tr": "bulut", "en": "cloud"}, "kitap": {"tr": "kitap", "en": "book"}, "muzik": {"tr": "müzik", "en": "music"}, "hedef": {"tr": "hedef", "en": "target"}, "kalkan": {"tr": "kalkan", "en": "shield"}, "yatak": {"tr": "yatak", "en": "bed"}, "kahve": {"tr": "kahve", "en": "coffee"}};
+const ikonAd=x=>(IKON_AD[x]&&IKON_AD[x][DIL==='tr'?'tr':'en'])||x;
+const kvSayacMetin=c=>DIL==='tr'?`${c.k} kelime · bu süreye ~${c.o} kelime sığar`:`${c.k} words · about ${c.o} fit this length`;
 const KV_ORNEK={"tr": ["Bal neden hiç bozulmaz?", "Her gün bir merak için takip et", "esprili, çocuklar için", "Arı kanatlarıyla balın üstünü yelpazeleyip suyunu buharlaştırıyor"], "en": ["Why does honey never spoil?", "Follow for a new curious fact every day", "playful, for kids", "A bee fans the honey with its wings and the water evaporates"], "pl": ["Dlaczego miód nigdy się nie psuje?", "Obserwuj, by codziennie poznać nową ciekawostkę", "z humorem, dla dzieci", "Pszczoła wachluje miód skrzydłami, a woda paruje"], "de": ["Warum wird Honig nie schlecht?", "Folge uns für eine neue Kuriosität jeden Tag", "humorvoll, für Kinder", "Eine Biene fächelt den Honig mit ihren Flügeln, das Wasser verdunstet"], "es": ["¿Por qué la miel nunca se echa a perder?", "Síguenos para una curiosidad nueva cada día", "divertido, para niños", "Una abeja abanica la miel con sus alas y el agua se evapora"], "fr": ["Pourquoi le miel ne se gâte-t-il jamais ?", "Abonne-toi pour une nouvelle curiosité chaque jour", "drôle, pour les enfants", "Une abeille évente le miel avec ses ailes et l’eau s’évapore"], "pt": ["Por que o mel nunca estraga?", "Siga para uma curiosidade nova todo dia", "divertido, para crianças", "Uma abelha abana o mel com as asas e a água evapora"]};
 function kvOrn(i){ const o=KV_ORNEK[(KV.form&&KV.form.dil)||'tr']||KV_ORNEK.en; return (DIL==='tr'?'örn: ':'e.g. ')+o[i] }
 const KV_DILLER=[['tr','Türkçe'],['en','English'],['pl','Polski'],['de','Deutsch'],['es','Español'],['fr','Français'],['pt','Português']];
@@ -1781,7 +1785,7 @@ function kvToplam(){ const S=KV.taslak.sahneler, t=S.reduce((a,s)=>a+(+s.sure||0
 function kvKelime(m){ return (String(m||'').trim().match(/\S+/g)||[]).length }
 function kvSayac(s){ const k=kvKelime(s.anlatim), o=Math.round((+s.sure||0)*2); return {k,o,fazla:k>o*1.15+1} }
 function kvKart(s,i,sb){ const t=sb[s.sablon]||{alanlar:[],aciklama:{}}, S=KV.taslak.sahneler, c=kvSayac(s), oz=!!s.ozel||s._oz;
- const ik=KV.bilgi.ikonlar.map(x=>[x,x]);
+ const ik=KV.bilgi.ikonlar.map(x=>[x,ikonAd(x)]);
  const alan=a=>{ const v=s.alanlar[a.anahtar], y=`${i}|${a.anahtar}`, et=`<span class="ipucu">${kac(a.etiket)}</span>`;
   if(a.tur==='ikon') return `<label class="f">${et}<select data-y="${y}" onchange="kvSet(this)">${kvSecenek(ik,v)}</select></label>`;
   if(a.tur==='liste') return `<label class="f" style="grid-column:1/-1">${et}<textarea rows="3" data-y="${y}" data-t="liste" oninput="kvSet(this)" placeholder="Her satıra bir madde">${kac((v||[]).join('\n'))}</textarea></label>`;
@@ -1796,7 +1800,7 @@ function kvKart(s,i,sb){ const t=sb[s.sablon]||{alanlar:[],aciklama:{}}, S=KV.ta
    <button class="btn kucuk" onclick="kvTasi(${i},-1)" ${i?'':'disabled'} title="Yukarı taşı">↑</button><button class="btn kucuk" onclick="kvTasi(${i},1)" ${i<S.length-1?'':'disabled'} title="Aşağı taşı">↓</button>
    <button class="btn kucuk kirmizi" onclick="kvSil(${i})" title="Sahneyi sil">✕</button></div>
   <div class="alanlar">${t.alanlar.map(alan).join('')}</div>
-  <label class="f"><span style="display:flex;gap:8px"><span class="ipucu">Seslendirme</span><span class="bosluk"></span><span class="sayac${c.fazla?' fazla':''}" id="kvc${i}">${c.k} kelime · bu süreye ~${c.o} kelime sığar</span></span>
+  <label class="f"><span style="display:flex;gap:8px"><span class="ipucu">Seslendirme</span><span class="bosluk"></span><span class="sayac${c.fazla?' fazla':''}" id="kvc${i}">${kvSayacMetin(c)}</span></span>
    <textarea rows="2" data-y="${i}|anlatim" oninput="kvSet(this)" placeholder="Anlatıcının bu sahnede söyleyeceği cümle">${kac(s.anlatim||'')}</textarea></label>
   <label class="onay" style="margin:0"><input type="checkbox" ${oz?'checked':''} onchange="KV.taslak.sahneler[${i}]._oz=this.checked;if(!this.checked)KV.taslak.sahneler[${i}].ozel='';kvCiz()">
    <span><b>Bu sahneyi Claude'a özel çizdir</b>Şablonun yetmediği, özel bir animasyon isteyen sahneler için. Sahne şimdilik şablonla yer tutar; Claude'a "özel sahneleri yaz" demen yeter.</span></label>
@@ -1807,7 +1811,7 @@ function kvSet(el){ const [i,...yol]=el.dataset.y.split('|'), s=KV.taslak.sahnel
  if(el.dataset.t==='sayilar') v=(v.match(/-?\d+(?:[.,]\d+)?/g)||[]).map(x=>+x.replace(',','.'));
  if(yol[0]==='anlatim'||yol[0]==='ozel'){ s[yol[0]]=v; if(yol[0]==='anlatim')kvSayacYaz(+i); return }
  if(yol.length===1) s.alanlar[yol[0]]=v; else { s.alanlar[yol[0]]=s.alanlar[yol[0]]||{}; s.alanlar[yol[0]][yol[1]]=v } }
-function kvSayacYaz(i){ const c=kvSayac(KV.taslak.sahneler[i]), e=$('#kvc'+i); if(!e)return; e.textContent=`${c.k} kelime · bu süreye ~${c.o} kelime sığar`; e.className='sayac'+(c.fazla?' fazla':'') }
+function kvSayacYaz(i){ const c=kvSayac(KV.taslak.sahneler[i]), e=$('#kvc'+i); if(!e)return; e.textContent=kvSayacMetin(c); e.className='sayac'+(c.fazla?' fazla':'') }
 function kvBosAlanlar(sablon, eski){ const t=KV.bilgi.sablonlar[sablon], a={};
  for(const x of t.alanlar){ const v=eski&&eski[x.anahtar];
   a[x.anahtar]=v!==undefined?v:x.tur==='ikon'?({soru:'soru',kapanis:'kalp'}[sablon]||'ampul'):x.tur==='liste'?['','','']:x.tur==='sayilar'?[1,2,3,5]:x.tur==='taraf'?{ikon:'yildiz',ad:'',deger:''}:x.anahtar==='orta'?'vs':'' }

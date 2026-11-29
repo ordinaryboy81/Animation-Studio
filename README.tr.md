@@ -1,17 +1,23 @@
-# Animasyon Şablonu
+<p align="center"><img src="docs/logo.svg" width="96" alt="Animasyon Stüdyosu logosu"></p>
 
-Videoyu bir metin dosyasında (`video.yaml`) sahne sahne tarif edersin, program her dil için ayrı videoyu kendi bilgisayarında üretir. Ücretsiz, internet gerekmez, kullanım limiti yok.
+# Animasyon Stüdyosu
 
-Üç sahne türü var:
-- **harita**: Gerçek dünya haritası. Kamera hareketi, ülke vurgulama, şehir noktaları, çizilen rotalar, yıl sayacı ve İstanbul'a "dalarak" geçiş gibi bir yakınlaşma efekti.
-- **resim**: Katmanlı resimler (gökyüzü, silüet, ön plan...). Kamera yavaşça yaklaşırken katmanlar farklı hızda kayar ve derinlik hissi verir (2.5D / parallax). Toz zerreleri, kar, vinyet.
-- **kart**: Renkli arka plan üzerine başlık, alıntı veya kapanış yazısı. Daktilo efekti de var.
+Kısa animasyonlu bilgi videoları (YouTube Shorts, Reels, TikTok) için ücretsiz, bilgisayarında çalışan bir stüdyo. Sahneleri Claude yazar; önizleme, seslendirme, çeviri, altyazı, müzik ve videonun kendisi senin bilgisayarında hazırlanır. Hiçbir şey internete yüklenmez, kullanım limiti yoktur.
 
-Her sahnede çok dilli yazılar, altyazı, seslendirme ve geçişler (siyah/beyaz solma) kullanılabilir.
+![Animasyon Stüdyosu, açık tema](docs/ekran.png)
+
+<table><tr>
+<td width="50%"><img src="docs/ekran-koyu.png" alt="Koyu tema"><br><sub>Koyu tema: sağ üstteki Açık / Koyu düğmesiyle seçilir.</sub></td>
+<td width="50%"><img src="docs/konu.png" alt="Konudan video"><br><sub>Konudan video: taslak bilgisayarında yazılır, projeyi oluşturmadan önce her sahneyi düzenleyebilirsin.</sub></td>
+</tr></table>
+
+Üç sahne tarzı var: **Vektör** (2D karakterler, yazı animasyonları, ikonlar, grafikler), **3D** (yumuşak ışıklı "kil" görünümlü sahneler) ve **Piksel art**. Eski projelerdeki **harita**, **resim** ve **kart** sahneleri de çalışmaya devam eder.
 
 ---
 
 ## 1. Kurulum (Windows, tek seferlik, ~10 dakika)
+
+**En kolayı:** [Releases](../../releases) sayfasından `Animation-Studio-Setup-x.y.z-x64.exe` dosyasını indirip çalıştır (Mac için `macOS.zip`). Windows "bilgisayarınız korundu" derse **Ek bilgi → Yine de çalıştır**. Masaüstündeki **Animation Studio** simgesiyle aç; ilk açılış gerekli paketleri kendisi indirir. Aşağıdaki adımlar sadece kaynak koddan çalıştırmak isteyenler için.
 
 1. **Python**: https://www.python.org/downloads/ adresinden indir. Kurarken **"Add python.exe to PATH"** kutusunu işaretle.
 2. **ffmpeg**: Başlat menüsünde "Terminal" (veya PowerShell) aç ve şunu yaz:
@@ -20,6 +26,14 @@ Her sahnede çok dilli yazılar, altyazı, seslendirme ve geçişler (siyah/beya
    ```
    Sonra terminali kapatıp yeniden aç.
 3. Bu klasörü bir yere çıkar. Gerekli Python paketlerini `Start.bat` ilk açılışta kendisi kurar.
+
+## Yenilikler 1.5: yeni tasarım, koyu tema ve kendi penceresi
+
+- **Alet paneli tasarımı**: stüdyo bir cihaz gibi görünür. Sahneler cihazın tuşları, önizleme cihazın ekranı, zaman çizelgesi bir cetvel, "Video oluştur" büyük turuncu bir tuş. Yeni logo ve uygulama simgesi.
+- **Açık ve koyu tema**: sağ üstteki **Açık / Koyu** düğmesiyle seçilir ve hatırlanır. İlk açılışta bilgisayarının ayarına uyar.
+- **Kendi penceresi**: stüdyo tarayıcı sekmesi yerine sekmesiz, adres çubuksuz kendi penceresinde açılır. Pencereyi kapatınca stüdyo da kapanır; süren bir video işi varsa arka planda biter.
+- **Yazı tipleri programla gelir**: Hanken Grotesk ve Martian Mono (ikisi de açık lisanslı). Her bilgisayarda aynı görünür, internet gerekmez.
+- **Konudan video** penceresindeki örnekler seçtiğin dilde görünür (Türkçe, İngilizce, Lehçe, Almanca, İspanyolca, Fransızca, Portekizce). İngilizce arayüzde kelime sayacı ve ikon adları da İngilizce.
 
 ## Yenilikler 1.4: konudan video, akıcı Türkçe ses, ses tasarlama ve müzik üretici
 

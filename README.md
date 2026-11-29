@@ -1,10 +1,17 @@
+<p align="center"><img src="docs/logo.svg" width="96" alt="Animation Studio logo"></p>
+
 # Animation Studio
 
 A free, local studio for short animated explainer videos (YouTube Shorts, Reels, TikTok).
 Claude writes the animated scenes; the studio on your computer does the rest: live preview,
 voice-over, translation, subtitles and the final video. Nothing is uploaded anywhere.
 
-![Animation Studio](docs/screenshot.png)
+![Animation Studio, light theme](docs/screenshot.png)
+
+<table><tr>
+<td width="50%"><img src="docs/screenshot-dark.png" alt="Dark theme"><br><sub>Dark theme: switch with Light / Dark at the top right.</sub></td>
+<td width="50%"><img src="docs/topic.png" alt="Video from a topic"><br><sub>Video from a topic: the draft is written on your computer; edit any scene before creating the project.</sub></td>
+</tr></table>
 
 ## What it does
 
@@ -33,6 +40,11 @@ voice-over, translation, subtitles and the final video. Nothing is uploaded anyw
 - **Translation** of narration and on-screen text with a local model.
 - **Subtitles**: an `.srt` file for every video, and optional burned-in word-by-word subtitles.
 - **Audio mix**: music ducks under speech, and loudness is set to -14 LUFS.
+- **Its own window**: the studio opens in a window of its own (no browser tabs or address bar).
+  Closing the window closes the studio; a video that is being made finishes in the background.
+- **An instrument-panel design** with a light and a dark theme: scenes are pads, the preview is the
+  device's screen, the timeline is a ruler. The fonts (Hanken Grotesk and Martian Mono, both open
+  licence) ship with the program, so it looks the same on every computer and needs no internet.
 - **Interface in English and Turkish**, with a built-in guide.
 - **Updates itself**: when you open the studio it checks this repository. If a newer version is
   there, it asks you, downloads it and restarts. Your projects, voices and settings are kept.

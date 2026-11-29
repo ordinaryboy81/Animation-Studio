@@ -1,50 +1,20 @@
 [
   {
-    "surum": "1.5.3",
-    "tarih": "2026-11-29",
-    "tr": [
-      "Konudan video: konu, çağrı ve not örnekleri artık seçtiğin dilde görünür (Türkçe, İngilizce, Lehçe, Almanca, İspanyolca, Fransızca, Portekizce)."
-    ],
-    "en": [
-      "Video from a topic: the example topic, call to action and notes now appear in the language you pick (Turkish, English, Polish, German, Spanish, French, Portuguese)."
-    ]
-  },
-  {
-    "surum": "1.5.2",
-    "tarih": "2026-11-29",
-    "tr": [
-      "Koyu tema: sağ üstteki Açık / Koyu düğmesiyle seçilir ve hatırlanır. İlk açılışta bilgisayarının ayarına uyar."
-    ],
-    "en": [
-      "Dark theme: pick it with the Light / Dark switch at the top right; the studio remembers it. On first start it follows your computer's setting."
-    ]
-  },
-  {
-    "surum": "1.5.1",
-    "tarih": "2026-11-29",
-    "tr": [
-      "Yeni tasarım: stüdyo bir alet paneli gibi. Milimetrik kâğıt zemin, tuş gibi butonlar, sahneler cihaz tuşları, önizleme cihazın ekranı, zaman çizelgesi cetvel.",
-      "Yeni logo ve uygulama simgesi.",
-      "Teknik etiketler için yeni yazı tipi: Martian Mono (açık lisanslı, programla birlikte gelir)."
-    ],
-    "en": [
-      "New design: the studio looks like an instrument panel. Grid-paper background, key-like buttons, scenes as pads, the preview as the device's screen, a ruler-style timeline.",
-      "New logo and app icon.",
-      "New font for technical labels: Martian Mono (open licence, ships with the program)."
-    ]
-  },
-  {
     "surum": "1.5.0",
     "tarih": "2026-11-29",
     "tr": [
-      "Yeni arayüz: gece göğü zemin, çerçeveli paneller ve altın vurgulu butonlar.",
-      "Yeni arayüz yazı tipi: Hanken Grotesk (açık lisanslı, programla birlikte gelir, internet gerekmez).",
-      "Stüdyo artık tarayıcı sekmesi yerine kendi penceresinde açılır (sekme ve adres çubuğu yok). Pencereyi kapatınca stüdyo da kapanır; süren bir video işi varsa iş bitene kadar arka planda devam eder."
+      "Yeni tasarım: stüdyo bir alet paneli gibi. Sahneler cihaz tuşları, önizleme cihazın ekranı, zaman çizelgesi cetvel. Yeni logo ve uygulama simgesi.",
+      "Açık ve koyu tema: sağ üstteki Açık / Koyu düğmesiyle seçilir ve hatırlanır; ilk açılışta bilgisayarının ayarına uyar.",
+      "Stüdyo artık tarayıcı sekmesi yerine kendi penceresinde açılır. Pencereyi kapatınca stüdyo da kapanır; süren bir video işi varsa arka planda biter.",
+      "Yazı tipleri programla birlikte gelir: Hanken Grotesk ve Martian Mono (açık lisanslı, internet gerekmez).",
+      "Konudan video: örnekler seçtiğin dilde görünür; İngilizce arayüzde kelime sayacı ve ikon adları da İngilizce."
     ],
     "en": [
-      "New look: night-sky background, framed panels and gold-accented buttons.",
-      "New interface font: Hanken Grotesk (open licence, ships with the program, no internet needed).",
-      "The studio now opens in its own window instead of a browser tab (no tabs or address bar). Closing the window closes the studio; a video that is being made keeps going in the background until it is done."
+      "New design: the studio looks like an instrument panel. Scenes are pads, the preview is the device's screen, the timeline is a ruler. New logo and app icon.",
+      "Light and dark theme: pick it with the Light / Dark switch at the top right; the studio remembers it and first follows your computer's setting.",
+      "The studio now opens in its own window instead of a browser tab. Closing the window closes the studio; a video that is being made finishes in the background.",
+      "Fonts ship with the program: Hanken Grotesk and Martian Mono (open licence, no internet needed).",
+      "Video from a topic: the examples appear in the language you pick; in the English interface the word counter and icon names are English too."
     ]
   },
   {
