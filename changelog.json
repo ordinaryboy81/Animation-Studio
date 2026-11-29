@@ -1,5 +1,19 @@
 [
   {
+    "surum": "1.5.0",
+    "tarih": "2026-11-29",
+    "tr": [
+      "Yeni arayüz: gece göğü zemin, çerçeveli paneller ve altın vurgulu butonlar.",
+      "Yeni arayüz yazı tipi: Hanken Grotesk (açık lisanslı, programla birlikte gelir, internet gerekmez).",
+      "Stüdyo artık tarayıcı sekmesi yerine kendi penceresinde açılır (sekme ve adres çubuğu yok). Pencereyi kapatınca stüdyo da kapanır; süren bir video işi varsa iş bitene kadar arka planda devam eder."
+    ],
+    "en": [
+      "New look: night-sky background, framed panels and gold-accented buttons.",
+      "New interface font: Hanken Grotesk (open licence, ships with the program, no internet needed).",
+      "The studio now opens in its own window instead of a browser tab (no tabs or address bar). Closing the window closes the studio; a video that is being made keeps going in the background until it is done."
+    ]
+  },
+  {
     "surum": "1.4.0",
     "tarih": "2026-11-28",
     "tr": [

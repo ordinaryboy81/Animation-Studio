@@ -862,24 +862,19 @@ class Isleyici(BaseHTTPRequestHandler):
 SAYFA = r"""<!DOCTYPE html>
 <html lang="tr"><head><meta charset="utf-8"><title>Animasyon Stüdyosu</title>
 <style>
-@font-face{font-family:"Plex";src:url(/k/fonts/ui/plex-latin-400.woff2) format("woff2");font-weight:400;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@font-face{font-family:"Plex";src:url(/k/fonts/ui/plex-latin-500.woff2) format("woff2");font-weight:500;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@font-face{font-family:"Plex";src:url(/k/fonts/ui/plex-latin-600.woff2) format("woff2");font-weight:600;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-@font-face{font-family:"Plex";src:url(/k/fonts/ui/plex-latin-ext-400.woff2) format("woff2");font-weight:400;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
-@font-face{font-family:"Plex";src:url(/k/fonts/ui/plex-latin-ext-500.woff2) format("woff2");font-weight:500;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
-@font-face{font-family:"Plex";src:url(/k/fonts/ui/plex-latin-ext-600.woff2) format("woff2");font-weight:600;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
-:root{--bg:#141516;--p1:#1c1d1f;--p2:#242628;--p3:#2f3235;--line:#35383c;--text:#e9e7e2;--muted:#9b9993;
---gold:#edb14c;--coral:#e8695d;--teal:#62b6a8;--violet:#edb14c;--green:#78c48d;--r:6px}
+@font-face{font-family:"Hanken Grotesk";src:url(/k/fonts/ui/hanken-grotesk.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{--bg:#141130;--p1:#1c1739;--p2:#251f47;--p3:#302958;--line:#3a3363;--text:#ece7f4;--muted:#9a92b4;
+--gold:#e8c77a;--coral:#e8786d;--teal:#7cc3c4;--violet:#b9a6ee;--green:#8fd0a2;--r:10px}
 *{box-sizing:border-box}html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--text);font:13.5px/1.45 "Plex","Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--text);font:13.5px/1.45 "Hanken Grotesk","Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;-webkit-font-smoothing:antialiased}
 b,strong{font-weight:600}
 button,select,input,textarea{font:inherit;color:var(--text)}
 :focus-visible{outline:2px solid var(--gold);outline-offset:1px}
-::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#3a3d41;border-radius:5px;border:2px solid transparent;background-clip:content-box}::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#3d3566;border-radius:5px;border:2px solid transparent;background-clip:content-box}::-webkit-scrollbar-track{background:transparent}
 .btn{background:var(--p2);border:1px solid var(--line);border-radius:var(--r);padding:6px 12px;cursor:pointer;font-weight:500;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.btn:hover{background:var(--p3);border-color:#484c51}.btn:active{background:#393c40}.btn:disabled{opacity:.45;cursor:default;background:var(--p2)}
-.btn.ana{background:var(--gold);color:#1d1503;border-color:var(--gold);font-weight:600}.btn.ana:hover{background:#f5c165;border-color:#f5c165}.btn.ana:disabled{background:var(--gold)}
-.btn.kirmizi{background:transparent;border-color:#6d3a36;color:#f0a39b}.btn.kirmizi:hover{background:#3a2422}
+.btn:hover{background:var(--p3);border-color:#4d447c}.btn:active{background:#3a3266}.btn:disabled{opacity:.45;cursor:default;background:var(--p2)}
+.btn.ana{background:var(--gold);color:#1a1534;border-color:var(--gold);font-weight:600}.btn.ana:hover{background:#f0d390;border-color:#f0d390}.btn.ana:disabled{background:var(--gold)}
+.btn.kirmizi{background:transparent;border-color:#7a3f4a;color:#f0a39b}.btn.kirmizi:hover{background:#3a2232}
 .btn.kucuk{padding:4px 9px;font-size:12.5px}
 .btn.duz{background:transparent;border-color:transparent;color:var(--muted)}.btn.duz:hover{color:var(--text);background:var(--p2)}
 select{background:var(--p2);border:1px solid var(--line);border-radius:var(--r);padding:6px 8px}
@@ -887,8 +882,8 @@ input[type=text],input:not([type]){background:var(--p2);border:1px solid var(--l
 input[type=checkbox]{accent-color:var(--gold);width:15px;height:15px;margin:0;flex:none}
 header{display:flex;align-items:center;gap:8px;padding:0 14px;height:50px;flex:none;border-bottom:1px solid var(--line);background:var(--p1)}
 .logo{font-weight:600;font-size:15px;margin-right:14px;display:flex;align-items:center;gap:9px;white-space:nowrap}
-.logo #surumEt{font-weight:500;font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:10px;padding:0 7px;cursor:pointer;line-height:18px}.logo #surumEt:empty{display:none}.logo #surumEt:hover{color:var(--text);border-color:#4a4e53}
-.logo i{width:20px;height:20px;border-radius:5px;background:var(--gold);display:grid;place-items:center}.logo i::after{content:"";border-left:7px solid #1d1503;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent;margin-left:2px}
+.logo #surumEt{font-weight:500;font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:10px;padding:0 7px;cursor:pointer;line-height:18px}.logo #surumEt:empty{display:none}.logo #surumEt:hover{color:var(--text);border-color:#4d447c}
+.logo i{width:20px;height:20px;border-radius:5px;background:var(--gold);display:grid;place-items:center}.logo i::after{content:"";border-left:7px solid #1a1534;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent;margin-left:2px}
 .ayrac{width:1px;height:22px;background:var(--line);margin:0 6px}
 .dilSec{display:inline-flex;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
 .dilSec button{background:transparent;border:0;padding:5px 9px;cursor:pointer;font-size:12.5px;font-weight:500;color:var(--muted)}.dilSec button.secili{background:var(--p3);color:var(--text)}
@@ -938,7 +933,7 @@ input[type=range]{width:100%;accent-color:var(--gold)}
 .kv .form{display:grid;grid-template-columns:1fr 1fr;gap:12px}.kv .form .genis{grid-column:1/-1}
 .kv label.f{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--muted)}
 .kv input,.kv select{font-size:13.5px}.kv input[type=number]{background:var(--p2);color:var(--text);border:1px solid var(--line);border-radius:var(--r);padding:5px 6px}
-#perde .kv textarea{width:100%;height:auto;min-height:56px;font:13.5px/1.45 "Plex","Segoe UI",system-ui,sans-serif;white-space:pre-wrap;resize:vertical;padding:7px 9px}
+#perde .kv textarea{width:100%;height:auto;min-height:56px;font:13.5px/1.45 "Hanken Grotesk","Segoe UI",system-ui,sans-serif;white-space:pre-wrap;resize:vertical;padding:7px 9px}
 .kv .temalar{display:flex;gap:8px;flex-wrap:wrap}.kv .tema{display:flex;align-items:center;gap:7px;padding:5px 10px;border:1px solid var(--line);border-radius:var(--r);cursor:pointer;background:var(--p2);font-size:12.5px}
 .kv .tema:has(input:checked){border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}.kv .tema input{display:none}
 .kv .tema span.r{display:inline-flex}.kv .tema span.r i{width:12px;height:18px;display:inline-block}
@@ -949,15 +944,15 @@ input[type=range]{width:100%;accent-color:var(--gold)}
 .kv .alt{position:sticky;bottom:-1px;background:var(--p1);padding:10px 0 2px;border-top:1px solid var(--line);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #perde{position:fixed;inset:0;background:#000000b3;display:none;align-items:center;justify-content:center;z-index:10;padding:28px}
 #perde .kutu{background:var(--p1);border:1px solid var(--line);border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:10px;max-height:100%;box-shadow:0 24px 80px #000a}
-#perde textarea{width:min(900px,90vw);height:70vh;background:#111213;color:#dddbd5;border:1px solid var(--line);border-radius:var(--r);padding:12px;font:13px/1.5 Consolas,"Cascadia Mono",monospace;resize:none;white-space:pre}
+#perde textarea{width:min(900px,90vw);height:70vh;background:#0f0c25;color:#dddbd5;border:1px solid var(--line);border-radius:var(--r);padding:12px;font:13px/1.5 Consolas,"Cascadia Mono",monospace;resize:none;white-space:pre}
 #perde video{max-height:80vh;max-width:90vw;border-radius:4px;background:#000}
-#bildirim{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(120px);background:#2c2e31;border:1px solid #45494e;padding:9px 14px;border-radius:var(--r);font-weight:500;transition:transform .2s;z-index:20;box-shadow:0 8px 30px #0008}
+#bildirim{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(120px);background:#241e46;border:1px solid #4d447c;padding:9px 14px;border-radius:var(--r);font-weight:500;transition:transform .2s;z-index:20;box-shadow:0 8px 30px #0008}
 #bildirim.gor{transform:translateX(-50%)}#bildirim.hata{border-color:var(--coral);color:#f5b3ab}
 .anl{width:min(1040px,92vw);max-height:78vh;overflow:auto;display:flex;flex-direction:column;padding-right:6px}
 .anlS{padding:14px 0;display:grid;grid-template-columns:1fr 264px;gap:18px;align-items:start;border-top:1px solid var(--line)}
-#perde textarea.anlYaz{width:100%;height:auto;min-height:58px;border:1px solid var(--line);color:inherit;font-size:14.5px;line-height:1.5;font-family:inherit;resize:vertical;box-sizing:border-box;white-space:pre-wrap;padding:9px 11px;field-sizing:content;background:#151617}
-#perde textarea.anlYaz:hover{border-color:#4a4e53}#perde textarea.anlYaz:focus{border-color:var(--gold);outline:none}
-.anlMetin{background:#151617;border-radius:var(--r);padding:9px 11px;font-size:14.5px;line-height:1.5;white-space:pre-wrap;min-height:44px}
+#perde textarea.anlYaz{width:100%;height:auto;min-height:58px;border:1px solid var(--line);color:inherit;font-size:14.5px;line-height:1.5;font-family:inherit;resize:vertical;box-sizing:border-box;white-space:pre-wrap;padding:9px 11px;field-sizing:content;background:#110e2a}
+#perde textarea.anlYaz:hover{border-color:#4d447c}#perde textarea.anlYaz:focus{border-color:var(--gold);outline:none}
+.anlMetin{background:#110e2a;border-radius:var(--r);padding:9px 11px;font-size:14.5px;line-height:1.5;white-space:pre-wrap;min-height:44px}
 .anlDurum{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.anlDurum>div,.anlDurum>label{flex-basis:100%}.anlDurum select{flex:1;min-width:0;padding:4px 6px;font-size:12.5px}
 .tamam{color:var(--green);font-weight:500}.uyari{color:#e9bd6f;font-size:12.5px}
 .sbIzgara{width:min(1180px,94vw);max-height:76vh;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;padding-right:6px}
@@ -965,35 +960,71 @@ input[type=range]{width:100%;accent-color:var(--gold)}
 .sbKart .ust{display:flex;align-items:center;gap:8px}.sbKart .no{min-width:18px;text-align:left;color:var(--gold);font-weight:600}
 .sbKareler{display:grid;grid-template-columns:1fr 1fr;gap:6px}.sbKareler div{position:relative}.sbKareler img{width:100%;border-radius:3px;display:block;cursor:pointer;background:#000;aspect-ratio:9/16;object-fit:cover}
 .sbKareler span{position:absolute;left:5px;top:5px;font-size:11.5px;background:#000b;border-radius:3px;padding:1px 6px}
-.sbBos{aspect-ratio:9/16;border-radius:3px;background:#151617;display:grid;place-items:center;color:var(--muted);font-size:12px;text-align:center;padding:8px}
+.sbBos{aspect-ratio:9/16;border-radius:3px;background:#110e2a;display:grid;place-items:center;color:var(--muted);font-size:12px;text-align:center;padding:8px}
 .sbNot{font-size:12.5px;color:#cfcdc7;line-height:1.45}.sbNot b{color:var(--muted);font-weight:500}
 .ttsBar{background:var(--p2);border-radius:var(--r);padding:10px 12px;display:flex;flex-direction:column;gap:8px}
 .ttsSatir{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.ttsIler{height:4px;border-radius:2px;background:#151617;overflow:hidden}.ttsIler div{height:100%;background:var(--gold);transition:width .4s}
+.ttsIler{height:4px;border-radius:2px;background:#110e2a;overflow:hidden}.ttsIler div{height:100%;background:var(--gold);transition:width .4s}
 .ttsAyar{display:grid;grid-template-columns:1fr 1fr;gap:18px;border-top:1px solid var(--line);padding:12px 0 2px}
 .refSatir{display:flex;align-items:center;gap:8px;margin-top:6px}.refSatir b{min-width:70px}
 .kay{display:grid;grid-template-columns:190px 1fr;gap:2px 10px;align-items:center;margin-bottom:6px;font-size:13px}.kay .ipucu{grid-column:2}
-.kayitK{background:#111213;border-radius:var(--r);padding:8px;font:11.5px/1.45 Consolas,"Cascadia Mono",monospace;color:#b3b1ab;max-height:160px;overflow:auto;white-space:pre-wrap}
-.yeniList{background:#151617;border-radius:var(--r);padding:8px 12px;font-size:13px;max-height:160px;overflow:auto}
-#ttsRozet{display:none;background:var(--gold);color:#1d1503;border-radius:3px;font-size:11px;font-weight:600;padding:0 5px;margin-left:2px}
+.kayitK{background:#0f0c25;border-radius:var(--r);padding:8px;font:11.5px/1.45 Consolas,"Cascadia Mono",monospace;color:#b3b1ab;max-height:160px;overflow:auto;white-space:pre-wrap}
+.yeniList{background:#110e2a;border-radius:var(--r);padding:8px 12px;font-size:13px;max-height:160px;overflow:auto}
+#ttsRozet{display:none;background:var(--gold);color:#1a1534;border-radius:3px;font-size:11px;font-weight:600;padding:0 5px;margin-left:2px}
 #mikPerde{position:fixed;inset:0;background:#000000b3;display:none;align-items:center;justify-content:center;z-index:15}
 #mikPerde .kutu{background:var(--p1);border:1px solid var(--line);border-radius:8px;padding:18px;width:min(760px,94vw);display:flex;flex-direction:column;gap:12px}
-.okuMetin{background:#151617;border-radius:var(--r);padding:16px 18px;font-size:18px;line-height:1.6}
+.okuMetin{background:#110e2a;border-radius:var(--r);padding:16px 18px;font-size:18px;line-height:1.6}
 .seviye{height:8px;border-radius:4px;background:var(--p2);overflow:hidden}.seviye div{height:100%;width:0;background:var(--green);transition:width .08s}
 #mikSure{font-weight:600;font-size:24px;line-height:1;font-variant-numeric:tabular-nums;min-width:90px}
 .kirmiziNokta{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--coral);animation:yanip 1s infinite}@keyframes yanip{50%{opacity:.25}}
-#kayit{display:none;background:#111213;border-radius:var(--r);padding:8px;font:11.5px/1.45 Consolas,"Cascadia Mono",monospace;color:#b3b1ab;max-height:140px;overflow:auto;white-space:pre-wrap;margin-top:6px}
+#kayit{display:none;background:#0f0c25;border-radius:var(--r);padding:8px;font:11.5px/1.45 Consolas,"Cascadia Mono",monospace;color:#b3b1ab;max-height:140px;overflow:auto;white-space:pre-wrap;margin-top:6px}
 .stiller{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .stil{display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid var(--line);border-radius:var(--r);cursor:pointer;background:var(--p2)}
-.stil:hover{border-color:#4a4e53}.stil:has(input:checked){border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.stil:hover{border-color:#4d447c}.stil:has(input:checked){border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
 .stil input{display:none}.stil img{width:100%;aspect-ratio:9/12;object-fit:cover;object-position:center 30%;border-radius:3px;background:#000;image-rendering:auto}
 .stil b{font-size:13.5px}.stil .ipucu{font-size:12px;line-height:1.4}
 .kilavuz{width:min(760px,92vw);max-height:80vh;overflow:auto;padding-right:10px;font-size:14px;line-height:1.6}
 .kilavuz h2{font-size:20px;font-weight:600;margin:0 0 4px}.kilavuz h4{font-size:15px;font-weight:600;margin:22px 0 6px;display:flex;gap:10px;align-items:baseline}
 .kilavuz h4 span{color:var(--gold);font-variant-numeric:tabular-nums;min-width:16px}
 .kilavuz p{margin:0 0 8px;color:#d2d0ca;max-width:68ch}.kilavuz ul{margin:0 0 8px;padding-left:26px;color:#d2d0ca;max-width:66ch}.kilavuz li{margin-bottom:3px}
-.kilavuz .ornek{background:#151617;border-left:2px solid var(--gold);padding:9px 12px;margin:8px 0 10px 26px;font-size:13.5px;color:var(--text);max-width:62ch;display:flex;gap:10px;align-items:flex-start}
+.kilavuz .ornek{background:#110e2a;border-left:2px solid var(--gold);padding:9px 12px;margin:8px 0 10px 26px;font-size:13.5px;color:var(--text);max-width:62ch;display:flex;gap:10px;align-items:flex-start}
 .kilavuz .ornek span{flex:1}.kilavuz kbd{background:var(--p3);border-radius:3px;padding:0 5px;font:inherit;font-size:12.5px}
+/* ---- Sessiz kozmos (3A): çerçeveli paneller, gece camı butonlar ---- */
+body{background:linear-gradient(180deg,#141130 0%,#1b1337 55%,#291641 100%) fixed;padding:12px;gap:12px}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(1.5px 1.5px at 48% 14%,rgba(236,231,244,0.5) 50%,transparent 51%),radial-gradient(1.5px 1.5px at 62% 30%,rgba(236,231,244,0.3) 50%,transparent 51%),radial-gradient(1.5px 1.5px at 71% 9%,rgba(236,231,244,0.4) 50%,transparent 51%),radial-gradient(1.5px 1.5px at 39% 40%,rgba(236,231,244,0.25) 50%,transparent 51%),radial-gradient(1.5px 1.5px at 55% 76%,rgba(236,231,244,0.3) 50%,transparent 51%),radial-gradient(1.5px 1.5px at 28% 64%,rgba(236,231,244,0.2) 50%,transparent 51%),radial-gradient(1.5px 1.5px at 80% 52%,rgba(236,231,244,0.35) 50%,transparent 51%),radial-gradient(1.5px 1.5px at 45% 88%,rgba(236,231,244,0.2) 50%,transparent 51%),radial-gradient(1.5px 1.5px at 8% 30%,rgba(236,231,244,0.25) 50%,transparent 51%),radial-gradient(1.5px 1.5px at 93% 20%,rgba(236,231,244,0.3) 50%,transparent 51%),radial-gradient(1.5px 1.5px at 18% 86%,rgba(236,231,244,0.2) 50%,transparent 51%),radial-gradient(1.5px 1.5px at 86% 80%,rgba(236,231,244,0.25) 50%,transparent 51%)}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:30;opacity:.10;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+header,main{position:relative;z-index:1}
+header,.panel,.orta{border:1px solid rgba(236,231,244,.16);border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.015));box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+header{height:56px;padding:0 12px 0 16px}
+main{gap:12px}
+main>.panel:first-child,main>.panel:last-child{border:1px solid rgba(236,231,244,.16)}
+.panel{padding:14px}
+.panel h3{font-size:11px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.panel>h3:first-child{margin:-14px -14px 12px;padding:12px 16px;border-bottom:1px solid rgba(236,231,244,.10);color:var(--text)}
+.orta{background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,.01))}
+#ekran{border-radius:12px;outline:1px solid rgba(236,231,244,.18);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+#sahneler{margin:0 -6px;gap:2px}
+.sahne{border-left:0;border-radius:10px;padding:9px 10px}
+.sahne:hover{background:rgba(236,231,244,.05)}
+.sahne.aktif{background:rgba(232,199,122,.07);box-shadow:inset 0 0 0 1px rgba(232,199,122,.38)}
+#serit{border-radius:8px;background:rgba(236,231,244,.07)}
+.logo i{background:none;width:24px;height:24px;border-radius:0;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'><circle cx='11' cy='11' r='5' fill='%23e8c77a'/><ellipse cx='11' cy='11' rx='10' ry='3.2' fill='none' stroke='%23ece7f4' stroke-opacity='.6' transform='rotate(-18 11 11)'/></svg>") center/contain no-repeat}
+.logo i::after{display:none}
+.btn{background:rgba(255,255,255,.03);border:1px solid rgba(236,231,244,.18);border-radius:10px;padding:6px 13px}
+.btn:hover{background:rgba(255,255,255,.07);border-color:rgba(236,231,244,.30)}.btn:active{background:rgba(255,255,255,.10)}.btn:disabled{background:rgba(255,255,255,.03)}
+.btn.ana{background:rgba(232,199,122,.08);color:var(--gold);border-color:rgba(232,199,122,.55);box-shadow:0 0 0 3px rgba(232,199,122,.06),0 0 18px rgba(232,199,122,.18)}
+.btn.ana:hover{background:rgba(232,199,122,.14);border-color:rgba(232,199,122,.8);color:#f3dca2}.btn.ana:disabled{background:rgba(232,199,122,.05);box-shadow:none}
+.btn.duz{background:transparent;border-color:transparent}.btn.duz:hover{background:rgba(255,255,255,.05);border-color:transparent}
+.btn.kirmizi{background:transparent}
+select,input[type=text],input:not([type]),.kv input[type=number]{background:rgba(0,0,0,.18);border-color:rgba(236,231,244,.16)}
+select option{background:var(--p1)}
+.sec{background:rgba(0,0,0,.15);border-color:rgba(236,231,244,.16)}.sec label{border-right-color:rgba(236,231,244,.10)}.sec label:has(input:checked){background:rgba(232,199,122,.08);color:var(--gold);box-shadow:none}
+.dilSec{border-color:rgba(236,231,244,.16)}.dilSec button.secili{background:rgba(232,199,122,.10);color:var(--gold)}
+#perde,#mikPerde{background:rgba(8,6,22,.72);backdrop-filter:blur(3px)}
+#perde .kutu,#mikPerde .kutu{border-radius:14px;border-color:rgba(236,231,244,.18);background:linear-gradient(180deg,#211b42,#1a1536)}
+.kv .alt{background:#1b1637}
+.kv .adim,.kv .kart,.sbKart,.ttsBar,.stil,.kv .tema{background:rgba(255,255,255,.035);border-color:rgba(236,231,244,.14);border-radius:12px}
+#bildirim{border-radius:12px}
 </style></head><body>
 <header>
  <div class="logo"><i></i>Animasyon Stüdyosu<span id="surumEt" onclick="guncellemeDenetle(true)" title="Kurulu sürüm. Tıkla: yeni sürüm var mı bak"></span></div>
@@ -1525,7 +1556,7 @@ function ttsAyarHtml(){ const a=TTS_D.ayar, L=TTS_D.sesler||[];
   <div class="ipucu" style="margin-top:8px">Kendi kaydın için 10-20 sn net, müziksiz, tek kişilik konuşma yeter. Chatterbox o sesle (cinsiyet, kalınlık, tarz) konuşur; en iyi sonuç için kayıt seslendirilecek dilde olsun. Kopya, bir sesin daha kalın ya da ince hâlini çıkarır. Yalnızca kendi sesini ya da izni olan sesleri kullan.</div>
   <input type="file" id="refDosya" accept="audio/*" style="display:none"></div>
   <div>${(()=>{ const x=(TTS_D.sesler||[]).find(v=>v.id===(TTS_D.secili||'hazir')); if(!x)return '';
-    return `<div style="background:#151617;border-radius:6px;padding:10px;margin-bottom:12px"><div style="margin-bottom:6px"><b>Seçili ses: ${kac(x.ad)}</b> <span class="ipucu">(bu sese özel)</span></div>
+    return `<div style="background:#110e2a;border-radius:6px;padding:10px;margin-bottom:12px"><div style="margin-bottom:6px"><b>Seçili ses: ${kac(x.ad)}</b> <span class="ipucu">(bu sese özel)</span></div>
     ${kay('sHiz','Konuşma hızı',0.6,1.3,x.hiz,'1 = Chatterbox\'ın kendi hızı · 0.8 = %20 daha yavaş (ton bozulmaz)')}
     ${kay('sDur','Cümle arası duraklama (sn)',0,1.2,x.duraklama,'Her cümleden sonra bırakılan sessizlik')}
     <div style="display:flex;gap:6px"><button class="btn kucuk" onclick="sesAyarKaydet('${x.id}')">Bu ses için kaydet</button>
@@ -1590,7 +1621,7 @@ async function voxGeri(){ if(!confirm('Bir önceki VoxCPM sürümüne dönülsü
  const o=await api('/api/tts/vox_geri',{}); if(o.hata)return bildir(o.hata,1); bildir('Önceki VoxCPM sürümüne dönüldü'); ttsDurum()}
 function voxAyarHtml(a){ const d=TTS_D; if(!(d.vox&&d.vox.kurulu))return '';
  const kay=(id,ad,min,max,st,deg,ip)=>`<label class="kay"><span>${ad} <b id="${id}Y">${deg}</b></span><input type="range" id="${id}" min="${min}" max="${max}" step="${st}" value="${deg}" oninput="$('#${id}Y').textContent=this.value"><span class="ipucu">${ip}</span></label>`;
- return `<div style="background:#151617;border-radius:6px;padding:10px;margin-bottom:12px"><div style="margin-bottom:6px"><b>VoxCPM2 / Ahenk</b></div>
+ return `<div style="background:#110e2a;border-radius:6px;padding:10px;margin-bottom:12px"><div style="margin-bottom:6px"><b>VoxCPM2 / Ahenk</b></div>
   <label class="kay"><span>Ses tarifi</span><textarea id="aTarif" rows="2" style="width:100%" placeholder="örn: sıcak, sakin, orta yaşlı kadın anlatıcı, hafif gülümseyerek">${kac(a.tarif||'')}</textarea><span class="ipucu">Hazır ses seçiliyken VoxCPM2 bu tarife göre konuşur. Her sahnede aynı sesi istiyorsan "Ses tasarla" ile kütüphaneye sabit bir ses ekle.</span></label>
   <div style="display:flex;gap:6px;margin:0 0 8px 200px"><button class="btn kucuk" onclick="sesTasarla()">Ses tasarla</button></div>
   <label class="kay"><span>Ahenk duygusu</span><select id="aDuyguA">${(d.ahenk_duygular||[]).map(([k,ad])=>`<option value="${k}" ${k===(a.ahenk_duygu||'')?'selected':''}>${ad}</option>`).join('')}</select><span class="ipucu">Ahenk'in okuyuş tonu (tüm sahneler)</span></label>
@@ -1922,6 +1953,57 @@ class StudyoSunucu(ThreadingHTTPServer):
         super().server_bind()
 
 
+def _pencere_tarayicisi():
+    """Uygulama penceresi açabilecek bir Chromium tarayıcı (Edge her Windows'ta vardır)."""
+    if os.name == "nt":
+        adaylar = []
+        for kok in (os.environ.get("ProgramFiles(x86)"), os.environ.get("ProgramFiles"), os.environ.get("LOCALAPPDATA")):
+            if kok:
+                adaylar += [os.path.join(kok, "Microsoft", "Edge", "Application", "msedge.exe"),
+                            os.path.join(kok, "Google", "Chrome", "Application", "chrome.exe")]
+    elif sys.platform == "darwin":
+        adaylar = ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+                   "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+                   "/Applications/Chromium.app/Contents/MacOS/Chromium",
+                   os.path.expanduser("~/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")]
+    else:
+        adaylar = [shutil.which(a) or "" for a in ("google-chrome", "chromium", "chromium-browser", "microsoft-edge")]
+    import glob   # son çare: video çizimi için kurulan Playwright Chromium'u
+    pw = os.environ.get("PLAYWRIGHT_BROWSERS_PATH") or (os.path.join(os.environ.get("LOCALAPPDATA", ""), "ms-playwright") if os.name == "nt"
+          else os.path.expanduser("~/Library/Caches/ms-playwright") if sys.platform == "darwin" else os.path.expanduser("~/.cache/ms-playwright"))
+    ic = {"nt": "chrome-win*/chrome.exe"}.get(os.name) or ("chrome-mac*/Chromium.app/Contents/MacOS/Chromium" if sys.platform == "darwin" else "chrome-linux*/chrome")
+    adaylar += sorted(glob.glob(os.path.join(pw, "chromium-*", ic)), reverse=True)
+    return next((a for a in adaylar if a and os.path.isfile(a)), None)
+
+
+def pencere_ac(adres, izle=False):
+    """Stüdyoyu sekmesiz, adres çubuksuz kendi penceresinde açar. Olmazsa varsayılan tarayıcıya döner.
+    izle=True: pencere kapanınca (süren bir video işi yoksa) stüdyo da kapanır."""
+    yol = None if os.environ.get("ANIMASYON_TARAYICI") == "1" else _pencere_tarayicisi()
+    if not yol:
+        webbrowser.open(adres)
+        return
+    profil = os.path.join(KOK, "data", "pencere")   # ayrı profil: kendi penceresi olur, kişisel tarayıcıya dokunmaz
+    os.makedirs(profil, exist_ok=True)
+    komut = [yol, f"--app={adres}", f"--user-data-dir={profil}", "--no-first-run", "--no-default-browser-check",
+             "--disable-features=Translate", "--window-size=1440,900"]
+    try:
+        islem = subprocess.Popen(komut, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        webbrowser.open(adres)
+        return
+    if not izle:
+        return
+    def bekle():
+        islem.wait()
+        if IS["calisiyor"]:
+            print("Pencere kapandı; süren video işi bitene kadar stüdyo arka planda çalışmaya devam ediyor.")
+            return
+        print("Pencere kapandı, stüdyo kapanıyor.")
+        kapat()
+    threading.Thread(target=bekle, daemon=True).start()
+
+
 def main():
     adres = f"http://127.0.0.1:{PORT}"
     if "--gizli" in sys.argv:      # "Animasyon Stüdyosu.exe" ile penceresiz açılış: yazılar kayıt dosyasına
@@ -1943,13 +2025,13 @@ def main():
     if sunucu is None:   # stüdyo zaten açık: sadece tarayıcıda göster
         print("Stüdyo zaten açık, tarayıcıda gösteriliyor:", adres)
         if "--tarayici-acma" not in sys.argv:
-            webbrowser.open(adres)
+            pencere_ac(adres)
         return
     SUNUCU["s"] = sunucu
     print(f"Animasyon Stüdyosu çalışıyor: {adres}")
     print("Bu pencereyi kapatırsan stüdyo da kapanır.")
     if "--tarayici-acma" not in sys.argv:
-        threading.Timer(0.8, lambda: webbrowser.open(adres)).start()
+        threading.Timer(0.8, lambda: pencere_ac(adres, izle=True)).start()
     tts.arkaplan_baslat()
     muzik.arkaplan_baslat()
     try:

@@ -19,3 +19,4 @@ Thumbs.db
 # Built installers go to GitHub Releases, not into the repository
 packaging/dist/
 packaging/uv.exe
+data/pencere/

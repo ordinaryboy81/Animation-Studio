@@ -57,7 +57,7 @@ Dosyalar `projects/<proje>/ses/<dil>/` klasörüne kaydedilir (01.mp3, 02.mp3...
 
 ## 2. Stüdyoyu açmak
 
-**`Start.bat` dosyasına çift tıkla.** İlk açılışta eksik paketleri kendisi kurar, sonra tarayıcıda **Animasyon Stüdyosu** açılır. Siyah pencereyi kapatma, stüdyo onunla birlikte çalışıyor.
+**`Start.bat` dosyasına çift tıkla.** İlk açılışta eksik paketleri kendisi kurar, sonra **Animasyon Stüdyosu** kendi penceresinde açılır. Siyah pencereyi kapatma, stüdyo onunla birlikte çalışıyor.
 
 - **Sol taraf:** videonun senaryosu. Yazıları ve sahneleri burada değiştirip **Kaydet**'e basıyorsun (Ctrl+S).
 - **Önizleme:** kaydırıcıyla bir saniye seç ve bırak, o anın görüntüsü çıkar. Dil ve format (dikey/yatay/kare) de buradan seçilir.
@@ -74,7 +74,7 @@ python render.py projects/kahve/video.yaml --dil hepsi --format yatay
 Diğer seçenekler: `--kare 5.5` (tek kare), `--sahne 2`, `--taslak`, `--yeniden`.
 </details>
 
-**Simgeyle açmak (Windows):** klasördeki **Animation Studio.exe**'ye çift tıkla. Siyah komut penceresi açılmaz, stüdyo doğrudan tarayıcıda görünür; ilk çalıştırmada masaüstüne ve Başlat menüsüne kısayol koyar. Bir şey indirmesi gerekirse (ilk kurulumdaki paketler) kısa süreliğine bir pencere açılır ve kendiliğinden kapanır. Stüdyo arka planda çalışır: kapatmak için sağ üstteki **Çıkış** düğmesini kullan. Sorun olursa kayıtlar `veri/studyo.log` dosyasındadır; `Start.bat` eskisi gibi çalışır.
+**Simgeyle açmak (Windows):** klasördeki **Animation Studio.exe**'ye çift tıkla. Siyah komut penceresi açılmaz, stüdyo doğrudan kendi penceresinde açılır (sekme ve adres çubuğu olmadan); ilk çalıştırmada masaüstüne ve Başlat menüsüne kısayol koyar. Bir şey indirmesi gerekirse (ilk kurulumdaki paketler) kısa süreliğine bir pencere açılır ve kendiliğinden kapanır. Pencereyi kapatınca stüdyo da kapanır; süren bir video işi varsa iş bitene kadar arka planda devam eder. Sağ üstteki **Çıkış** düğmesi de stüdyoyu kapatır. Sorun olursa kayıtlar `veri/studyo.log` dosyasındadır; `Start.bat` eskisi gibi çalışır.
 
 **Arayüz dili ve kılavuz:** sağ üstteki **TR / EN** düğmesi arayüzü Türkçe ya da İngilizce yapar. Yanındaki **Kılavuz**, Claude'u bağlamaktan videoyu oluşturmaya kadar adımları iki dilde anlatır; stüdyo ilk açıldığında kendiliğinden gösterilir.
 

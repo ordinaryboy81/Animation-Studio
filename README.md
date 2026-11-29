@@ -49,7 +49,7 @@ downloads Python and the required packages (2–5 minutes).
 **macOS (Apple silicon and Intel, macOS 11+)** — unzip and drag **Animation Studio** into
 Applications. The app is not notarized: on first start open **System Settings → Privacy &
 Security** and choose **Open Anyway** (on older versions: right-click the app → Open). A Terminal
-window downloads what is needed once, then the studio opens in your browser.
+window downloads what is needed once, then the studio opens in its own window.
 
 On Intel Macs the studio, preview and video rendering work, but the Chatterbox voice-over engine
 does not (PyTorch no longer ships Intel macOS builds). You can still upload audio made elsewhere.

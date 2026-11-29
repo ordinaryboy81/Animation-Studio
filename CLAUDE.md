@@ -5,7 +5,7 @@
 Bu klasör, kullanıcının bilgisayarında çalışan bir animasyon video stüdyosudur. Kullanıcı bu klasörü sana bağladıysa senden genellikle şunu ister: **"Şu konuda bir video hazırla."** Senin işin videonun dosyalarını hazırlayıp bu klasöre yazmaktır. Videoyu kullanıcı kendi bilgisayarındaki stüdyoda üretir.
 
 ## Çalışma kuralları
-- Videoyu kendin render etme. Dosyaları yaz, kullanıcı stüdyoda (tarayıcıda açılan "Animasyon Stüdyosu") önizleyip **Video Oluştur**'a basar.
+- Videoyu kendin render etme. Dosyaları yaz, kullanıcı stüdyoda (kendi penceresinde açılan "Animasyon Stüdyosu") önizleyip **Video Oluştur**'a basar.
 - Yeni video = `projects/<kisa-ad>/` altında yeni bir klasör (küçük harf, Türkçe karakter ve boşluk yok, örn. `bal-neden-bozulmaz`).
 - Sağlık, bilim ve istatistik bilgilerini güvenilir kaynaklardan doğrula, kaynakları son sahnede küçük yazıyla göster. Sağlık videolarının sonuna "bilgilendirme amaçlıdır, doktoruna danış" notu ekle.
 - Karakterler ve çizimler özgün olmalı. Bilinen çizgi film karakterlerini, logoları ya da markaları taklit etme.

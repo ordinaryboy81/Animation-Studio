@@ -31,9 +31,10 @@ if [ "$TARAYICI_YOK" = 1 ] || [ ! -x "$H/.ortam/bin/python" ] || ! "$H/.ortam/bi
   open -a Terminal "$H/setup.command"
   exit 0
 fi
-# Already running: just show it in the browser
+# Already running: studio.py notices it and only brings up its window
 if /usr/bin/curl -s -m 2 http://127.0.0.1:8765/api/projeler >/dev/null 2>&1; then
-  open "http://127.0.0.1:8765"; exit 0
+  cd "$H" && PYTHONUTF8=1 nohup "$H/.ortam/bin/python" studio.py >/dev/null 2>&1 &
+  exit 0
 fi
 export PATH="$H/.bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 export UV_PYTHON_INSTALL_DIR="$H/.python" UV_CACHE_DIR="$H/.uv_cache" PYTHONUTF8=1
